@@ -1,0 +1,24 @@
+# OpenMap-Octo
+
+A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
+
+## Features
+
+* **One map**: Kalimdor and the Eastern Kingdoms sit side by side. Scroll to zoom and drag to pan, with no zone-by-zone clicking.
+* **Zoom into dungeons**: Dungeons and raids show on the map with the meeting stone icon (raids in green). Zoom in on one and its inside map fades in, lined up with the entrance. Floors have buttons, or hold Shift and scroll.
+* **Cities and zones in place**: Cities and dungeon maps are cut to their shape and placed at their true position, so neighbours join up.
+* **Questie icons**: Quest givers, turn-ins, objectives and vendors from Questie-Octo are drawn on the map. A header button turns them on or off.
+* **Boats, zeppelins and the tram**: Click a route marker to jump to where it lands.
+* **You and your group**: Your arrow and party or raid dots show, and **Centre** snaps back to you. The map recentres on you each time it opens.
+* **Zone names and levels**: Names are coloured by faction and show a level range, coloured by difficulty against your level. Each part can be switched off in Options.
+* **Default map**: A button switches to the stock world map. Battlegrounds use it automatically.
+
+## Install
+
+Copy the `OpenMap-Octo` folder into `Interface\AddOns`. Restart the game after installing or updating, because new art needs a full restart.
+
+Commands: `/omo` (open) and `/omo stats` (draw statistics).
+
+## Credits
+
+Map art belongs to the game client. See `ATTRIBUTION.txt` and `UPSTREAM-LICENSE.txt`.
