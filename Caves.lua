@@ -36,6 +36,7 @@ function Map.CaveAlpha(scale)
 end
 
 function Map.Caves(view, level, show)
+    Map.caveShown = Map.CaveAlpha(view.scale) >= 0.5
     local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
     for _, cave in ipairs(Caves()) do
         local rect = cave.rect
@@ -48,4 +49,14 @@ function Map.Caves(view, level, show)
             end
         end
     end
+end
+
+-- Zone names give way to a cave map that is showing solid.
+function Map.CaveCovers(x, y)
+    if not Map.caveShown then return false end
+    for _, cave in ipairs(Caves()) do
+        local r = cave.rect
+        if x > r.x and y > r.y and x < r.x + r.w and y < r.y + r.h then return true end
+    end
+    return false
 end

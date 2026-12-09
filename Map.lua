@@ -491,7 +491,7 @@ local function Interior()
                                     view.y + (y - view.h / 2) / view.scale, built.highest)
     if tiles then AddTiles(tiles, alpha, detailLimit + 100) end
     if Map.Caves then
-        Map.Caves(view, built.highest - 2, function(list, shade) AddTiles(list, shade, detailLimit + 100) end)
+        Map.Caves(view, built.highest - 1, function(list, shade) AddTiles(list, shade, detailLimit + 100) end)
     end
 end
 
@@ -527,12 +527,13 @@ local function Gather()
                 if not entry then entry = {} visible[visibleCount] = entry end
                 entry.area, entry.alpha, entry.distance = area, alpha, dx * dx + dy * dy
                 -- Painted place names stay above the art that overlaps them.
-                local texts = Map.AreaTexts(area, built.highest - 1)
+                local texts = Map.AreaTexts(area, built.highest - 2)
                 if texts then
                     for _, list in ipairs(texts) do AddTiles(list, alpha, detailLimit) end
                 end
             end
             if not (Map.Covered and Map.Covered(area.x + area.w / 2, area.y + area.h / 2))
+               and not (Map.CaveCovers and Map.CaveCovers(area.x + area.w / 2, area.y + area.h / 2))
                and w > 58 and nextLabel <= maxLabels
                and PlaceLabel(nextLabel, area, x + w / 2, y + h / 2) then
                 nextLabel = nextLabel + 1
@@ -767,6 +768,10 @@ function Map.Toggle()
     if player then
         local near = Map.Fit(Data.worlds[player.world], view.w, view.h) * 5
         SetView(player.x, player.y, max(view.scale, near))
+    elseif Map.InstanceView then
+        -- In a dungeon or raid there is no position: open on the dungeon.
+        local x, y, scale = Map.InstanceView(view.w, view.h)
+        if x then SetView(x, y, scale) end
     end
     frame:Show()
     if player then center:Enable() else center:Disable() end

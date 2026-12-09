@@ -462,3 +462,24 @@ function Map.DrawDungeons(toScreen, view)
         if pins[i].on then pins[i].on = false pins[i]:Hide() end
     end
 end
+
+-- Inside a dungeon or raid the client gives no position, so the map opens on
+-- that dungeon, filling the view. Returns x, y and the scale, or nil.
+function Map.InstanceView(width, height)
+    if not (IsInInstance and GetRealZoneText) then return nil end
+    local inside, kind = IsInInstance()
+    if not (inside == true or inside == 1) or kind == "pvp" or kind == "arena" then return nil end
+    local zone = string.lower(GetRealZoneText() or "")
+    if zone == "" then return nil end
+    local found
+    for _, place in ipairs(Places()) do
+        local name = string.lower(place.name)
+        if name == zone then found = place break end
+        if not found and string.find(name, zone, 1, true) == 1 and not string.find(name, "(", 1, true) then
+            found = place
+        end
+    end
+    if not found then return nil end
+    local rect = found.rect
+    return rect.x + rect.w / 2, rect.y + rect.h / 2, Map.Fit(rect, width, height)
+end
