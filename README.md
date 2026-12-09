@@ -4,7 +4,7 @@ A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
 
 ![Both continents on one map, and zone detail](docs/preview.png)
 
-![Zooming from the world into Molten Core](docs/zoom.gif)
+![Zooming from the world into Eastern Kingdoms, Stranglethorn Vale and Zul'Gurub](docs/zoom.gif)
 
 *Previews are rendered offline from the client's map art, so icons and the player arrow are not shown.*
 
