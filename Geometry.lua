@@ -306,6 +306,26 @@ function Map.TextTiles(area, overlay, box, level)
     return tiles, {l = l, t = t, r = r, b = b}
 end
 
+-- Every painted place name in a zone, as lists of tiles on the given level.
+function Map.AreaTexts(area, level)
+    if area.c_texts == nil or area.c_textLevel ~= level then
+        area.c_textLevel, area.c_texts = level, false
+        local boxes = OpenMapOctoTexts and OpenMapOctoTexts[area.token]
+        if boxes then
+            local found = {}
+            for _, overlay in ipairs(area.overlays) do
+                local box = boxes[overlay[1]]
+                if box then
+                    local tiles = Map.TextTiles(area, overlay, box, level)
+                    if table.getn(tiles) > 0 then insert(found, tiles) end
+                end
+            end
+            area.c_texts = found
+        end
+    end
+    return area.c_texts
+end
+
 -- One page placed on any rectangle: its cut-out, or the whole page faded at
 -- the edges.
 function Map.Page(rect, token, level)

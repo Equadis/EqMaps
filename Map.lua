@@ -526,6 +526,11 @@ local function Gather()
                 local entry = visible[visibleCount]
                 if not entry then entry = {} visible[visibleCount] = entry end
                 entry.area, entry.alpha, entry.distance = area, alpha, dx * dx + dy * dy
+                -- Painted place names stay above the art that overlaps them.
+                local texts = Map.AreaTexts(area, built.highest - 1)
+                if texts then
+                    for _, list in ipairs(texts) do AddTiles(list, alpha, detailLimit) end
+                end
             end
             if not (Map.Covered and Map.Covered(area.x + area.w / 2, area.y + area.h / 2))
                and w > 58 and nextLabel <= maxLabels
@@ -557,6 +562,7 @@ local function Draw(budget)
     paint.frame, paint.count = paint.frame + 1, 0
     Gather()
     if Map.DrawQuestie then Map.DrawQuestie(WorldToScreen, view) end
+    if Map.DrawPfQuest then Map.DrawPfQuest(WorldToScreen, view) end
     if Map.DrawDungeons then Map.DrawDungeons(WorldToScreen, view) end
     if Map.DrawTransports then Map.DrawTransports(WorldToScreen, view) end
     paint.left = Paint(type(budget) == "number" and budget or nil)
