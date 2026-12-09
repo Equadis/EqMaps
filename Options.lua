@@ -55,9 +55,9 @@ function Map.LabelStyle(area)
     local r, g, b = 1, 1, 1
     if Option("faction") and info then
         if info[3] == ALLIANCE then
-            r, g, b = 22 / 255, 44 / 255, 87 / 255
+            r, g, b = 65 / 255, 117 / 255, 200 / 255
         elseif info[3] == HORDE then
-            r, g, b = 140 / 255, 22 / 255, 22 / 255
+            r, g, b = 200 / 255, 50 / 255, 50 / 255
         end
     end
     if not (Option("levels") and info and info[1]) then return r, g, b end
