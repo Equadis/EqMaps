@@ -1,0 +1,29 @@
+OpenMap-Octo is an unofficial OctoWoW addon inspired by OpenMap.
+OpenMap is by the OpenMap contributors. The reference version was v0.8.17
+(commit 17eda84a171a0a95f8f45e20aaaa919d231396e3).
+https://github.com/openmap-world/openmap
+
+The legacy Lua implementation and tools in this archive were written for this
+prototype. No upstream Lua modules or bundled libraries are included.
+UPSTREAM-LICENSE.txt records the terms of the upstream reference.
+
+The addon points to artwork installed by the game. World of Warcraft artwork
+belongs to Blizzard Entertainment and the respective owners of custom artwork.
+The archive contains no game textures, game binaries or raw game data tables.
+Data.lua contains map tokens, names, bounds and tile placement derived from the
+OctoWoW legacy client, which is the source of record for those facts.
+
+Icons/meetingstone.tga is the meeting stone tracking icon from pfQuest
+(pfQuest-classicAPI-octo), copied from the copy Questie-Octo ships.
+Dungeon marker positions follow Atlas-CFM's map markers.
+
+Icons/boat.blp, zepp.blp and tram.blp, and the transport positions and routes,
+come from Atlas-CFM as shipped in EquadisClassicOverhaul (GPL-3.0).
+
+Zone level ranges and factions in Options.lua follow Questie-Octo's
+ZoneLevelRange.lua (adapted there from LevelRange).
+
+The textures in Art/ are the game client's own dungeon maps with the empty
+parchment cut away. They are for use with that client.
+
+The textures in Sea/ are likewise the client's own map art, repainted.

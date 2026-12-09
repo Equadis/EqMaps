@@ -1,0 +1,5 @@
+<Bindings xmlns="http://www.blizzard.com/wow/ui/">
+  <Binding name="OPENMAPOCTO_TOGGLE" header="OPENMAPOCTO">
+    OpenMapOcto.Toggle()
+  </Binding>
+</Bindings>

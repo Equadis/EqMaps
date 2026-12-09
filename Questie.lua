@@ -1,0 +1,324 @@
+-- Casts Questie-Octo's world map icons onto the continuous map. Which icons
+-- show, their art and their tooltips all come from Questie and its settings.
+local Map, Data = OpenMapOcto, OpenMapOctoData
+local insert, len = table.insert, table.getn
+local floor = math.floor
+
+-- A zone narrower than this on screen shows only quest givers and turn-ins, as
+-- Questie does on its continent maps.
+local detailAt = 500
+local maxPins, spacing = 500, 9
+
+local cache, pins = {}, {}
+local dirty, button = false, nil
+
+local function Shown()
+    return not (type(OpenMapOctoIcons) == "table" and OpenMapOctoIcons.hidden)
+end
+
+local services = {
+    auctioneer = "showMapAuctioneer", banker = "showMapBanker", flightMaster = "showMapFlightMaster",
+    mailbox = "showMapMailbox", battlemaster = "showMapBattlemaster", innkeeper = "showMapInnkeeper",
+    repair = "showMapRepair", spiritHealer = "showMapSpiritHealer", stableMaster = "showMapStableMaster",
+    vendor = "showMapVendor", rareMob = "showMapRareMonsters",
+}
+
+local function Setting(key)
+    return QuestieOcto.MinimapSettings:Get(key) and true or false
+end
+
+-- Mirrors the filters Questie-Octo applies to its own world map. Meeting
+-- stones are left out: this map has its own dungeon markers.
+local function Enabled(role)
+    if role == "meetingStone" then return false end
+    if services[role] then return Setting(services[role]) end
+    if not Setting("enableMapIcons") then return false end
+    if role == "itemStart" then
+        return Setting("enableAvailable") and Setting("showItemStartQuests") and Setting("showItemStartMap")
+    elseif role == "available" then
+        return Setting("enableAvailable")
+    elseif role == "turnin" then
+        return Setting("enableTurnins")
+    end
+    return Setting("enableObjectives")
+end
+
+local function OnOverview(node)
+    local role = node.role
+    if role ~= "available" and role ~= "turnin" and role ~= "itemStart" then return false end
+    if role == "turnin" then
+        if not Setting("showCompletedQuestsWorldMap") then return false end
+    elseif not Setting("showAvailableQuestsWorldMap") then
+        return false
+    end
+    if node.pvp or node.repeatable or node.event then return Setting("showSpecialQuestsWorldMap") end
+    return true
+end
+
+-- Some zones share coordinates with an instance; keep the outdoor sources.
+local function Outdoors(mapID, node, x, y)
+    for _, name in ipairs({"SharedInstanceContext", "KarazhanContext", "GnomereganContext"}) do
+        local module = QuestieOcto[name]
+        if module and module:IsSharedArea(mapID) then return module:NodeAllowed(node, nil, x, y) end
+    end
+    return true
+end
+
+local function NodeItem(area, desc)
+    local item, best
+    for _, entry in ipairs(desc.entries or {}) do
+        local node = entry.node
+        if node and Enabled(node.role) and not (node.pvp and not Setting("showPvPRelatedQuests"))
+           and Outdoors(area.id, node, desc.x, desc.y) then
+            if not item then item = {entries = {}, count = 1} end
+            local key = tostring(node.questID) .. ":" .. tostring(node.role) .. ":" .. tostring(node.sourceKind)
+                .. ":" .. tostring(node.sourceID) .. ":" .. tostring(node.itemID or 0)
+            item.entries[key] = {node = node}
+            if (entry.clusterCount or 1) > item.count then item.count = entry.clusterCount end
+            local priority = QuestieOcto.Map:GetVisualPriority(node)
+            if not best or priority > best then
+                best = priority
+                item.node, item.priority = node, priority
+                item.full = entry.kind == "objectiveFull" or entry.kind == "itemStartFull"
+            end
+            if OnOverview(node) then item.overview = true end
+        end
+    end
+    return item
+end
+
+local function AreaItem(desc)
+    local found = desc.area
+    if not found or found.preparedMapContext or not Enabled("itemStart") then return end
+    local quest = QuestieOcto.QuestModel:Get(found.questID)
+    local pvp = quest and quest.pvp and true or false
+    if pvp and not Setting("showPvPRelatedQuests") then return end
+    local node = {role = "itemStart", questID = found.questID, pvp = pvp,
+                  repeatable = quest and quest.presentationRepeatable and true or false,
+                  sourceKind = "area", sourceName = found.displayName}
+    return {entries = {}, count = found.n, node = node, found = found,
+            priority = QuestieOcto.Map:GetVisualPriority(node), overview = OnOverview(node)}
+end
+
+local function Collect(area, list, plan)
+    for _, desc in ipairs(plan or {}) do
+        local item, x, y
+        if desc.type == "itemStartArea" then
+            item = AreaItem(desc)
+            if item then x, y = desc.area.x, desc.area.y end
+        elseif desc.type == "nodeSlot" and not desc.preparedMapContext then
+            item = NodeItem(area, desc)
+            x, y = desc.x, desc.y
+        end
+        if item and x and y then
+            item.zoneX, item.zoneY = x, y
+            item.x, item.y = Map.Project(area, x / 100, y / 100)
+            insert(list, item)
+        end
+    end
+end
+
+-- Returns the zone's icons, or nil and whether Questie still has to prepare it.
+local function Zone(area, mayBuild)
+    local list = cache[area.id]
+    if list then return list end
+    local prepared = QuestieOcto.PreparedMap
+    local plan = prepared:Get(area.id)
+    if not plan then
+        local byMap = QuestieOcto.Nodes.byMap
+        if not (QuestieOcto.Nodes.ready and byMap and byMap[area.id]) then return nil, false end
+        if not mayBuild then return nil, true end
+        prepared:BuildMap(area.id)
+        plan = prepared:Get(area.id)
+        if not plan then return nil, false end
+    end
+    list = {}
+    Collect(area, list, plan)
+    Collect(area, list, prepared:GetWorldItemStarts(area.id))
+    cache[area.id] = list
+    return list
+end
+
+local function Pin(index)
+    local pin = pins[index]
+    if not pin then
+        pin = CreateFrame("Button", nil, Map.top)
+        pin:SetWidth(16)
+        pin:SetHeight(16)
+        pin.on = false
+        pin.texture = pin:CreateTexture(nil, "OVERLAY")
+        pin.texture:SetAllPoints(pin)
+        pin:EnableMouse(true)
+        pin:RegisterForClicks("LeftButtonUp")
+        pin:RegisterForDrag("LeftButton")
+        pin:SetScript("OnDragStart", function() Map.StartDrag() end)
+        pin:SetScript("OnDragStop", function() Map.StopDrag() end)
+        pin:SetScript("OnEnter", function() QuestieOcto.Tooltips:Show(pin) end)
+        pin:SetScript("OnLeave", function() QuestieOcto.Tooltips:Hide(pin) end)
+        -- Shift-click opens the quest in Questie's browser, as on its own map.
+        pin:SetScript("OnClick", function()
+            local research = QuestieOcto.QuestResearch
+            if research and research.OpenQuest and IsShiftKeyDown and IsShiftKeyDown() and pin.questID then
+                QuestieOcto.Tooltips:Hide(pin)
+                research:OpenQuest(pin.questID)
+            end
+        end)
+        pins[index] = pin
+    end
+    return pin
+end
+
+local function Dress(pin, item)
+    local node = item.node
+    if pin.item ~= item then
+        QuestieOcto.Tooltips:Hide(pin)
+        pin.item = item
+        pin.entries, pin.itemStartArea, pin.clusterCount = item.entries, item.found, item.count
+        pin.role, pin.questID, pin.sourceKind, pin.sourceID = node.role, node.questID, node.sourceKind, node.sourceID
+        pin.event, pin.pvp, pin.repeatable = node.event, node.pvp and true or false, node.repeatable and true or false
+        pin.displayName = node.sourceName or "Quest source"
+        pin.x, pin.y = item.zoneX, item.zoneY
+        pin.fullNode, pin.fullNodeNode = nil, nil
+        local visuals = QuestieOcto.Visuals
+        if visuals then visuals:ClearPin(pin, 1) end
+        pin.texture:SetTexture(QuestieOcto.Map:GetTextureForNode(node))
+        pin.texture:SetDrawLayer("OVERLAY", QuestieOcto.Map:GetDrawSublevelForRole(node.role))
+        if visuals then
+            visuals:ApplyPin(pin, node, false, 1)
+            if item.full then visuals:ApplyFullNode(pin, node, false, 1) end
+        end
+        QuestieOcto.Map:ResizePin(pin)
+    end
+    pin:SetFrameLevel(Map.top:GetFrameLevel() + 1 + QuestieOcto.Map:GetFrameLevelBandForRole(node.role))
+end
+
+-- Pins follow their items from frame to frame, so zooming only moves them.
+local picked, stamp, taken = {}, 0, {}
+
+function Map.DrawQuestie(toScreen, view)
+    if not QuestieOcto then return end
+    stamp = stamp + 1
+    local used = 0
+    if Shown() then
+        local visible, builds = {}, 2
+        for _, area in pairs(Data.zones) do
+            local x, y = toScreen(area.x, area.y)
+            local w, h = area.w * view.scale, area.h * view.scale
+            if x < view.w and y < view.h and x + w > 0 and y + h > 0 then
+                local list, waiting = Zone(area, w >= detailAt and builds > 0)
+                if list then
+                    insert(visible, {list = list, detail = w >= detailAt})
+                elseif waiting and w >= detailAt then
+                    if builds > 0 then builds = builds - 1 else dirty = true end
+                end
+            end
+        end
+        -- Pickups and turn-ins claim their spot first.
+        for pass = 1, 2 do
+            for _, zone in ipairs(visible) do
+                for _, item in ipairs(zone.list) do
+                    if used < maxPins and (item.priority >= 400) == (pass == 1)
+                       and (zone.detail or item.overview)
+                       and not (Map.Covered and Map.Covered(item.x, item.y)) then
+                        local x, y = toScreen(item.x, item.y)
+                        if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
+                            local cell = floor(x / spacing) * 10000 + floor(y / spacing)
+                            if taken[cell] ~= stamp then
+                                taken[cell] = stamp
+                                used = used + 1
+                                local pick = picked[used]
+                                if not pick then pick = {} picked[used] = pick end
+                                pick.item, pick.x, pick.y = item, x, y
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- Items that had a pin last time keep it.
+    for i = 1, used do
+        local pick = picked[i]
+        local pin = pick.item.pin
+        if pin and pin.item == pick.item and pin.stamp ~= stamp then
+            pin.stamp = stamp
+            pick.pin = pin
+        else
+            pick.pin = nil
+        end
+    end
+    local free = 1
+    for i = 1, used do
+        local pick = picked[i]
+        local pin = pick.pin
+        if not pin then
+            while pins[free] and pins[free].stamp == stamp do free = free + 1 end
+            pin = Pin(free)
+            pin.stamp = stamp
+            pick.item.pin = pin
+            Dress(pin, pick.item)
+        else
+            Dress(pin, pick.item)
+        end
+        pin:SetPoint("CENTER", Map.canvas, "TOPLEFT", pick.x, -pick.y)
+        if not pin.on then pin.on = true pin:Show() end
+    end
+    for i = 1, len(pins) do
+        local pin = pins[i]
+        if pin.stamp ~= stamp and pin.on then
+            pin.on = false
+            pin.item = nil
+            pin:Hide()
+        end
+    end
+end
+
+function Map.ResetIcons()
+    cache, dirty = {}, false
+    for i = 1, len(pins) do
+        pins[i].item = nil
+        pins[i].on = false
+        pins[i]:Hide()
+    end
+end
+
+if not (QuestieOcto and QuestieOcto.RegisterMessage and OpenMapOctoFrame) then return end
+
+local watcher = {}
+function watcher:Prepared(mapID)
+    cache[tonumber(mapID) or 0] = nil
+    dirty = true
+end
+function watcher:Changed()
+    cache, dirty = {}, true
+end
+QuestieOcto:RegisterMessage("PREPARED_MAP_READY", watcher, "Prepared")
+QuestieOcto:RegisterMessage("NODES_CHANGED", watcher, "Changed")
+
+local function Label()
+    button:SetText(Shown() and "Icons: on" or "Icons: off")
+end
+
+button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
+button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -182, -35)
+button:SetWidth(84)
+button:SetHeight(24)
+button:SetScript("OnShow", function() Label() end)
+button:SetScript("OnClick", function()
+    OpenMapOctoIcons = {hidden = Shown()}
+    Label()
+    Map.Redraw()
+end)
+Label()
+
+local ticker = CreateFrame("Frame", nil, OpenMapOctoFrame)
+local wait = 0
+ticker:SetScript("OnUpdate", function()
+    wait = wait + (arg1 or 0)
+    if wait < 0.5 then return end
+    wait = 0
+    if dirty then
+        dirty = false
+        Map.Redraw()
+    end
+end)

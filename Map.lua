@@ -1,0 +1,797 @@
+local Map, Data = OpenMapOcto, OpenMapOctoData
+if not (GetMapInfo and GetCurrentMapContinent and GetCurrentMapZone and SetMapToCurrentZone
+        and SetMapZoom and GetPlayerMapPosition) then
+    function Map.Toggle()
+        DEFAULT_CHAT_FRAME:AddMessage("OpenMap-Octo requires the legacy OctoWoW client.")
+    end
+    SLASH_OPENMAPOCTO1, SLASH_OPENMAPOCTO2 = "/openmapocto", "/omo"
+    SlashCmdList.OPENMAPOCTO = Map.Toggle
+    return
+end
+local min, max, abs = math.min, math.max, math.abs
+local len, insert, remove, sort = table.getn, table.insert, table.remove, table.sort
+
+local view, animation, drag, player, playerStatus
+local nextPoll = 0
+Map.Layout(Data)
+local zones, bounds = {}, {left = 1e9, top = 1e9, right = -1e9, bottom = -1e9}
+local function Grow(area)
+    bounds.left = min(bounds.left, area.x)
+    bounds.top = min(bounds.top, area.y)
+    bounds.right = max(bounds.right, area.x + area.w)
+    bounds.bottom = max(bounds.bottom, area.y + area.h)
+end
+for _, world in pairs(Data.worlds) do Grow(world) end
+for key, area in pairs(Data.zones) do
+    insert(zones, area)
+    -- GM Island sits far off the art and would shrink the overview.
+    if key ~= "gmisland" then Grow(area) end
+end
+sort(zones, function(a, b)
+    if a.w == b.w then return a.id < b.id end
+    return a.w > b.w
+end)
+local whole = {x = bounds.left, y = bounds.top, w = bounds.right - bounds.left, h = bounds.bottom - bounds.top}
+local maxScale = 40
+
+BINDING_HEADER_OPENMAPOCTO = "OpenMap-Octo"
+BINDING_NAME_OPENMAPOCTO_TOGGLE = "Toggle continuous map"
+
+local frame = CreateFrame("Frame", "OpenMapOctoFrame", UIParent)
+frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+frame:SetWidth(1024)
+frame:SetHeight(768)
+frame:SetFrameStrata("DIALOG")
+-- The default world map's own border art: three rows of four tiles, with the
+-- map showing through its 1002x668 window.
+local corner = frame:CreateTexture(nil, "BACKGROUND")
+corner:SetTexture(0, 0, 0, 1)
+corner:SetPoint("TOPLEFT", frame, "TOPLEFT", 978, -2)
+corner:SetWidth(44)
+corner:SetHeight(21)
+for row, name in ipairs({"Top", "Middle", "Bottom"}) do
+    for column = 1, 4 do
+        local piece = frame:CreateTexture(nil, "BORDER")
+        piece:SetTexture("Interface\\WorldMap\\UI-WorldMap-" .. name .. column)
+        piece:SetWidth(256)
+        piece:SetHeight(256)
+        piece:SetPoint("TOPLEFT", frame, "TOPLEFT", (column - 1) * 256, -(row - 1) * 256)
+    end
+end
+frame:EnableMouse(true)
+frame:Hide()
+insert(UISpecialFrames, "OpenMapOctoFrame")
+
+local canvas = CreateFrame("Frame", nil, frame)
+canvas:SetPoint("TOPLEFT", frame, "TOPLEFT", 11, -70)
+canvas:SetWidth(1002)
+canvas:SetHeight(668)
+canvas:EnableMouse(true)
+canvas:EnableMouseWheel(true)
+canvas:RegisterForDrag("LeftButton")
+
+local paper = canvas:CreateTexture(nil, "BACKGROUND")
+paper:SetAllPoints(canvas)
+paper:SetTexture(0.31, 0.24, 0.15, 1)
+
+local base = CreateFrame("Frame", nil, canvas)
+base:SetAllPoints(canvas)
+base:SetFrameLevel(canvas:GetFrameLevel() + 1)
+local top = CreateFrame("Frame", nil, canvas)
+top:SetAllPoints(canvas)
+top:SetFrameLevel(canvas:GetFrameLevel() + 3)
+
+local me = CreateFrame("Frame", nil, canvas)
+me:SetAllPoints(canvas)
+local marker = me:CreateTexture(nil, "OVERLAY")
+marker:SetTexture("Interface\\Minimap\\MinimapArrow")
+marker:SetWidth(34)
+marker:SetHeight(34)
+marker:Hide()
+
+-- 1.12 has no way to ask which way the player faces except the minimap's own
+-- arrow model. It is found once and kept.
+local arrowModel, turned
+local function Facing()
+    if GetPlayerFacing then return GetPlayerFacing() end
+    if not arrowModel and Minimap and Minimap.GetChildren then
+        local children = {Minimap:GetChildren()}
+        for i = 1, table.getn(children) do
+            local child = children[i]
+            local file = child.GetModel and child.GetFacing and child:GetModel()
+            if type(file) == "string" and string.find(string.lower(file), "minimaparrow", 1, true) then
+                arrowModel = child
+            end
+        end
+        if not arrowModel and children[9] and children[9].GetFacing then arrowModel = children[9] end
+    end
+    if arrowModel then return arrowModel:GetFacing() end
+end
+
+-- Turns the arrow by rotating the part of the picture each corner shows.
+-- Facing is in radians, zero for north and growing counter-clockwise.
+local function Turn()
+    local facing = Facing() or 0
+    if facing == turned then return end
+    turned = facing
+    local c, s = math.cos(facing) / 2, math.sin(facing) / 2
+    marker:SetTexCoord(0.5 - c + s, 0.5 - s - c, 0.5 - c - s, 0.5 - s + c,
+                       0.5 + c + s, 0.5 + s - c, 0.5 + c - s, 0.5 + s + c)
+end
+
+local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+title:SetPoint("TOP", frame, "TOP", 0, -5)
+title:SetText("OpenMap-Octo")
+
+local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 17, 9)
+status:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -17, 9)
+status:SetJustifyH("LEFT")
+
+local center
+-- One frame and texture pool per stacking level.
+local layers, built, detailLimit = {}, nil, 1600
+
+local function Prepare()
+    if built then return end
+    Map.canvas, Map.top = canvas, top
+    built = Map.Build(Data)
+    for level = 1, built.highest do
+        local layer = CreateFrame("Frame", nil, canvas)
+        layer:SetAllPoints(canvas)
+        layer:SetFrameLevel(base:GetFrameLevel() + level)
+        layers[level] = { parent = layer, free = {}, total = 0 }
+    end
+    -- Labels, the player marker and floor buttons stay above every map layer.
+    top:SetFrameLevel(base:GetFrameLevel() + built.highest + 1)
+    me:SetFrameLevel(top:GetFrameLevel() + 8)
+end
+local labelPool, placed, placedCount = {}, {}, 0
+local visible, visibleCount = {}, 0
+local maxLabels = 48
+local peakVisible, displayed, peakRenderTime, omitted = 0, 0, 0, 0
+local Profile = debugprofilestop or function() return GetTime() * 1000 end
+
+local function Button(label, width, offset, callback)
+    local button = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -offset, -35)
+    button:SetWidth(width)
+    button:SetHeight(24)
+    button:SetText(label)
+    button:SetScript("OnClick", callback)
+    return button
+end
+
+local function Cursor()
+    local x, y = GetCursorPosition()
+    local scale = canvas:GetEffectiveScale()
+    return x / scale - canvas:GetLeft(), canvas:GetTop() - y / scale
+end
+
+local function SetViewport()
+    -- The border art cannot be resized by parts, so the whole window scales.
+    frame:SetScale(min(1, UIParent:GetWidth() * 0.96 / 1024, UIParent:GetHeight() * 0.96 / 768))
+end
+
+local function WorldToScreen(x, y)
+    return (x - view.x) * view.scale + view.w / 2,
+           (y - view.y) * view.scale + view.h / 2
+end
+
+local function ClampView()
+    view.x = Map.Clamp(view.x, bounds.left, bounds.right)
+    view.y = Map.Clamp(view.y, bounds.top, bounds.bottom)
+end
+
+-- Zooming redraws every frame, so the painter keeps what it can. A tile that
+-- leaves the screen keeps its texture, hidden and still loaded, and only what
+-- changed is sent to the client.
+local paint = {
+    frame = 0, order = {}, count = 0,
+    shown = {}, shownCount = 0, spare = {},
+    idle = {}, first = 1, last = 0, waiting = 0,
+    keep = 1200,     -- hidden textures left loaded
+    budget = 24,    -- new textures loaded per frame while zooming or dragging
+}
+
+-- SetAlpha is avoided: it would flatten a gradient left on a pooled texture.
+local function Shade(texture, draw)
+    local first, second = draw.a0 * draw.alpha, draw.a1 * draw.alpha
+    if texture.c_first == first and texture.c_second == second and texture.c_grad == draw.grad then return end
+    texture.c_first, texture.c_second, texture.c_grad = first, second, draw.grad
+    if not draw.grad then
+        texture:SetVertexColor(1, 1, 1, first)
+    elseif not texture.SetGradientAlpha then
+        texture:SetVertexColor(1, 1, 1, (first + second) / 2)
+    elseif draw.grad == "VERTICAL" then
+        -- The client takes the bottom colour first.
+        texture:SetGradientAlpha("VERTICAL", 1, 1, 1, second, 1, 1, 1, first)
+    else
+        texture:SetGradientAlpha("HORIZONTAL", 1, 1, 1, first, 1, 1, 1, second)
+    end
+end
+
+local function Park(tile)
+    local texture = tile.texture
+    texture:Hide()
+    paint.last = paint.last + 1
+    paint.idle[paint.last] = tile
+    paint.waiting = paint.waiting + 1
+    texture.slot = paint.last
+end
+
+-- Unloads the textures that have been off screen longest.
+local function Trim()
+    while paint.waiting > paint.keep do
+        local tile = paint.idle[paint.first]
+        paint.idle[paint.first] = nil
+        paint.first = paint.first + 1
+        if tile then
+            local texture = tile.texture
+            texture:SetTexture(nil)
+            texture.slot, tile.texture = false, nil
+            insert(layers[tile.level].free, texture)
+            paint.waiting = paint.waiting - 1
+        end
+    end
+end
+
+local function Acquire(tile)
+    local layer = layers[tile.level]
+    local texture = remove(layer.free)
+    if not texture then
+        texture = layer.parent:CreateTexture(nil, "ARTWORK")
+        layer.total = layer.total + 1
+    end
+    texture:SetTexture(tile.file)
+    texture.c_x, texture.c_y, texture.c_w, texture.c_h, texture.c_u0, texture.c_u1, texture.c_v0, texture.c_v1 = nil
+    texture.c_first, texture.c_second, texture.c_grad = nil
+    texture.c_live, texture.slot = false, false
+    tile.texture = texture
+    return texture
+end
+
+-- Returns true when some textures were left for a later frame.
+local function Paint(budget)
+    local shown, count, left = paint.spare, 0, false
+    for i = 1, paint.count do
+        local tile = paint.order[i]
+        local draw, texture = tile.draw, tile.texture
+        if texture then
+            if texture.slot then
+                paint.idle[texture.slot] = false
+                texture.slot = false
+                paint.waiting = paint.waiting - 1
+            end
+        elseif not budget or tile.always then
+            texture = Acquire(tile)
+        elseif budget > 0 then
+            budget = budget - 1
+            texture = Acquire(tile)
+        else
+            left = true
+        end
+        if texture then
+            if texture.c_x ~= draw.x or texture.c_y ~= draw.y then
+                texture.c_x, texture.c_y = draw.x, draw.y
+                texture:SetPoint("TOPLEFT", canvas, "TOPLEFT", draw.x, -draw.y)
+            end
+            if texture.c_w ~= draw.w then texture.c_w = draw.w texture:SetWidth(draw.w) end
+            if texture.c_h ~= draw.h then texture.c_h = draw.h texture:SetHeight(draw.h) end
+            if texture.c_u0 ~= draw.u0 or texture.c_u1 ~= draw.u1 or texture.c_v0 ~= draw.v0 or texture.c_v1 ~= draw.v1 then
+                texture.c_u0, texture.c_u1, texture.c_v0, texture.c_v1 = draw.u0, draw.u1, draw.v0, draw.v1
+                texture:SetTexCoord(draw.u0, draw.u1, draw.v0, draw.v1)
+            end
+            Shade(texture, draw)
+            if not texture.c_live then texture.c_live = true texture:Show() end
+            count = count + 1
+            shown[count] = tile
+        end
+    end
+    for i = 1, paint.shownCount do
+        local tile = paint.shown[i]
+        if tile.stamp ~= paint.frame and tile.texture and tile.texture.c_live then
+            tile.texture.c_live = false
+            Park(tile)
+        end
+    end
+    for i = count + 1, table.getn(shown) do shown[i] = nil end
+    paint.spare, paint.shown, paint.shownCount = paint.shown, shown, count
+    Trim()
+    return left
+end
+
+local function AddTiles(tiles, alpha, limit)
+    local previous = paint.count
+    for _, tile in ipairs(tiles) do
+        local x, y = WorldToScreen(tile.x, tile.y)
+        local w, h = tile.w * view.scale, tile.h * view.scale
+        local l, t, bw, bh, u0, u1, v0, v1 = Map.Clip(
+            x, y, w, h, tile.u1 - tile.u0, tile.v1 - tile.v0, view.w, view.h)
+        if l then
+            if paint.count == limit then
+                -- Keep the lower-resolution background for the whole zone if
+                -- the budget cannot cover its visible detail in this frame.
+                for i = paint.count, previous + 1, -1 do paint.order[i].stamp = nil end
+                paint.count = previous
+                return false
+            end
+            local a0, a1 = tile.a0, tile.a1
+            if tile.grad then
+                local from, to = (l - x) / w, (l + bw - x) / w
+                if tile.grad == "VERTICAL" then from, to = (t - y) / h, (t + bh - y) / h end
+                a0, a1 = tile.a0 + (tile.a1 - tile.a0) * from, tile.a0 + (tile.a1 - tile.a0) * to
+            end
+            local draw = tile.draw
+            if not draw then draw = {} tile.draw = draw end
+            draw.x, draw.y, draw.w, draw.h = l, t, bw, bh
+            draw.alpha, draw.a0, draw.a1, draw.grad = alpha, a0, a1, tile.grad
+            draw.u0, draw.u1 = u0 + tile.u0, u1 + tile.u0
+            draw.v0, draw.v1 = v0 + tile.v0, v1 + tile.v0
+            -- An inside map's tiles can also come round as zone tiles.
+            if tile.stamp ~= paint.frame then
+                tile.stamp = paint.frame
+                paint.count = paint.count + 1
+                paint.order[paint.count] = tile
+            end
+        end
+    end
+    return true
+end
+
+local function PlaceLabel(index, area, x, y)
+    local label = labelPool[index]
+    if not label then
+        label = top:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        label:SetShadowColor(0.12, 0.07, 0.03, 1)
+        label:SetShadowOffset(1, -1)
+        label.levels = top:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        label.levels:SetShadowColor(0.12, 0.07, 0.03, 1)
+        label.levels:SetShadowOffset(1, -1)
+        labelPool[index] = label
+    end
+    local r, g, b, levels, lr, lg, lb = 1, 1, 1
+    if Map.LabelStyle then r, g, b, levels, lr, lg, lb = Map.LabelStyle(area) end
+    if label.shownName ~= area.name then
+        label.shownName = area.name
+        label:SetText(area.name)
+        label.half = label:GetStringWidth() / 2 + 4
+    end
+    if label.red ~= r or label.green ~= g or label.blue ~= b then
+        label.red, label.green, label.blue = r, g, b
+        label:SetTextColor(r, g, b)
+    end
+    local half = label.half
+    -- A level line makes the label twice as tall.
+    local first, last = y, y
+    if levels then last = y + 12 end
+    if x < half or x > view.w - half or first < 8 or last > view.h - 8 then return false end
+    for i = 1, placedCount do
+        local active = placed[i]
+        if first < active.last + 15 and last > active.first - 15 and abs(x - active.x) < half + active.half then
+            return false
+        end
+    end
+    placedCount = placedCount + 1
+    local spot = placed[placedCount]
+    if not spot then spot = {} placed[placedCount] = spot end
+    spot.x, spot.first, spot.last, spot.half = x, first, last, half
+    label:ClearAllPoints()
+    label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+    label:Show()
+    if levels then
+        if label.shownLevels ~= levels then
+            label.shownLevels = levels
+            label.levels:SetText(levels)
+        end
+        if label.lred ~= lr or label.lgreen ~= lg or label.lblue ~= lb then
+            label.lred, label.lgreen, label.lblue = lr, lg, lb
+            label.levels:SetTextColor(lr, lg, lb)
+        end
+        label.levels:SetPoint("CENTER", canvas, "TOPLEFT", x, -last)
+        label.levels:Show()
+    else
+        label.levels:Hide()
+    end
+    return true
+end
+
+-- Party and raid members. Names of everyone under the cursor share one tooltip.
+local group, dots = {}, {}
+
+local function Dot(index)
+    local dot = dots[index]
+    if not dot then
+        dot = CreateFrame("Button", nil, canvas)
+        dot:SetWidth(16)
+        dot:SetHeight(16)
+        local icon = dot:CreateTexture(nil, "ARTWORK")
+        icon:SetAllPoints(dot)
+        icon:SetTexture("Interface\\WorldMap\\WorldMapPartyIcon")
+        dot:SetScript("OnEnter", function()
+            GameTooltip:SetOwner(dot, "ANCHOR_RIGHT")
+            local first = true
+            for _, other in ipairs(dots) do
+                if other:IsShown() and abs(other.sx - dot.sx) < 8 and abs(other.sy - dot.sy) < 8 then
+                    local colour = RAID_CLASS_COLORS and RAID_CLASS_COLORS[other.member.class]
+                    local r, g, b = 1, 1, 1
+                    if colour then r, g, b = colour.r, colour.g, colour.b end
+                    if first then
+                        GameTooltip:SetText(other.member.name, r, g, b)
+                        first = false
+                    else
+                        GameTooltip:AddLine(other.member.name, r, g, b)
+                    end
+                end
+            end
+            GameTooltip:Show()
+        end)
+        dot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        dot:RegisterForDrag("LeftButton")
+        dot:SetScript("OnDragStart", function() Map.StartDrag() end)
+        dot:SetScript("OnDragStop", function() Map.StopDrag() end)
+        dots[index] = dot
+    end
+    return dot
+end
+
+local function UpdateGroup()
+    local used = 0
+        for _, member in ipairs(group) do
+            local x, y = WorldToScreen(member.x, member.y)
+            if not (Map.Covered and Map.Covered(member.x, member.y)) and x > 8 and x < view.w - 8 and y > 8 and y < view.h - 8 then
+                used = used + 1
+                local dot = Dot(used)
+                dot.member, dot.sx, dot.sy = member, x, y
+                dot:SetFrameLevel(top:GetFrameLevel() + 7)
+                dot:ClearAllPoints()
+                dot:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+                dot:Show()
+            end
+        end
+    for i = used + 1, len(dots) do dots[i]:Hide() end
+end
+
+local function UpdatePlayer()
+    UpdateGroup()
+    marker:Hide()
+    if player then
+        local x, y = WorldToScreen(player.x, player.y)
+        if x > 12 and x < view.w - 12 and y > 12 and y < view.h - 12 then
+            marker:ClearAllPoints()
+            marker:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+            Turn()
+            marker:Show()
+        end
+    end
+    if player then
+        local label = player.zone
+        status:SetText(label .. "    ·    Scroll to zoom · Drag to pan")
+    else
+        status:SetText((playerStatus or "Finding player position") .. "    ·    Scroll to zoom · Drag to pan")
+    end
+end
+
+-- Dungeon inside maps, drawn over the world.
+local function Interior()
+    if not Map.Inside then return end
+    local x, y = Cursor()
+    if not (x > 0 and y > 0 and x < view.w and y < view.h) then x, y = view.w / 2, view.h / 2 end
+    local tiles, alpha = Map.Inside(view, view.x + (x - view.w / 2) / view.scale,
+                                    view.y + (y - view.h / 2) / view.scale, built.highest)
+    if not tiles then return end
+    AddTiles(tiles, alpha, detailLimit + 100)
+end
+
+local function Nearest(a, b)
+    if a.distance == b.distance then return a.area.id < b.area.id end
+    return a.distance < b.distance
+end
+
+local function Gather()
+    for _, sheet in ipairs(built.continents) do
+        for _, tile in ipairs(sheet.tiles) do tile.always = true end
+        AddTiles(sheet.tiles, 1, detailLimit)
+    end
+    for _, sheet in ipairs(built.patches) do
+        local alpha = Map.DetailAlpha(sheet.reference.w * view.scale, true)
+        if alpha > 0 then AddTiles(sheet.tiles, alpha, detailLimit) end
+    end
+    Interior()
+
+    placedCount, visibleCount = 0, 0
+    local nextLabel = 1
+    for _, area in ipairs(zones) do
+        local x, y = WorldToScreen(area.x, area.y)
+        local w, h = area.w * view.scale, area.h * view.scale
+        if x + w > 0 and y + h > 0 and x < view.w and y < view.h then
+            local alpha = Map.DetailAlpha(w, len(area.overlays) > 0)
+            if alpha > 0.02 then
+                local dx, dy = x + w / 2 - view.w / 2, y + h / 2 - view.h / 2
+                visibleCount = visibleCount + 1
+                local entry = visible[visibleCount]
+                if not entry then entry = {} visible[visibleCount] = entry end
+                entry.area, entry.alpha, entry.distance = area, alpha, dx * dx + dy * dy
+            end
+            if not (Map.Covered and Map.Covered(area.x + area.w / 2, area.y + area.h / 2))
+               and w > 58 and nextLabel <= maxLabels
+               and PlaceLabel(nextLabel, area, x + w / 2, y + h / 2) then
+                nextLabel = nextLabel + 1
+            end
+        end
+    end
+    for i = nextLabel, len(labelPool) do
+        labelPool[i]:Hide()
+        labelPool[i].levels:Hide()
+    end
+    for i = visibleCount + 1, len(visible) do visible[i] = nil end
+    sort(visible, Nearest)
+    omitted = 0
+    for _, region in ipairs(visible) do
+        local complete = true
+        local shade = region.alpha
+        if region.area == Map.dimmed then shade = shade * Map.dim end
+        for _, sheet in ipairs(region.area.sheets) do
+            complete = AddTiles(sheet.tiles, shade, detailLimit) and complete
+        end
+        if not complete then omitted = omitted + 1 end
+    end
+end
+
+local function Draw(budget)
+    local started = Profile()
+    paint.frame, paint.count = paint.frame + 1, 0
+    Gather()
+    if Map.DrawQuestie then Map.DrawQuestie(WorldToScreen, view) end
+    if Map.DrawDungeons then Map.DrawDungeons(WorldToScreen, view) end
+    if Map.DrawTransports then Map.DrawTransports(WorldToScreen, view) end
+    paint.left = Paint(type(budget) == "number" and budget or nil)
+    displayed = paint.shownCount
+    peakVisible = max(peakVisible, displayed)
+    peakRenderTime = max(peakRenderTime, Profile() - started)
+    UpdatePlayer()
+end
+Map.Redraw = Draw
+
+local function Save()
+    if not view then return end
+    OpenMapOctoDB = { layout = 2, x = view.x, y = view.y, zoom = view.scale / view.fit }
+end
+
+local function Numeric(value, fallback)
+    if type(value) == "number" and abs(value) < 1e12 then return value end
+    return fallback
+end
+
+local function SetView(x, y, scale)
+    local w, h = canvas:GetWidth(), canvas:GetHeight()
+    local fit = Map.Fit(whole, w, h)
+    Prepare()
+    view = {w = w, h = h, fit = fit, scale = Map.Clamp(scale or fit, fit, maxScale), x = x, y = y}
+    drag, animation = nil, nil
+    ClampView()
+end
+
+local function ShowContinent(id)
+    local world = Data.worlds[id]
+    SetView(world.x + world.w / 2, world.y + world.h / 2,
+            Map.Fit(world, canvas:GetWidth(), canvas:GetHeight()))
+end
+
+local function Restore(saved, id)
+    if saved and saved.layout == 2 then
+        local fit = Map.Fit(whole, canvas:GetWidth(), canvas:GetHeight())
+        SetView(Numeric(saved.x, whole.x + whole.w / 2), Numeric(saved.y, whole.y + whole.h / 2),
+                Numeric(saved.zoom, 1) * fit)
+    elseif id then
+        ShowContinent(id)
+    else
+        SetView(whole.x + whole.w / 2, whole.y + whole.h / 2)
+    end
+end
+
+-- Moves the map so the zone fills the view, centred on the point.
+function Map.GoTo(x, y, area)
+    SetView(x, y, Map.Fit(area, view.w, view.h))
+    Draw()
+    Save()
+end
+
+local function Poll()
+    player, playerStatus = Map.ReadPlayer()
+    group = Map.ReadGroup()
+    if player then center:Enable() else center:Disable() end
+    UpdatePlayer()
+end
+
+center = Button("Centre", 68, 110, function()
+    Poll()
+    if not player then return end
+    local near = Map.Fit(Data.worlds[player.world], view.w, view.h) * 5
+    SetView(player.x, player.y, max(view.scale, near))
+    Draw()
+    Save()
+end)
+
+-- The M key and the minimap button both call ToggleWorldMap, which this addon
+-- takes over. The function it replaces is kept for the default map.
+local stockToggle, replacedToggle, passing = ToggleWorldMap, ToggleWorldMap, false
+
+local function ToggleDefault()
+    if replacedToggle then
+        passing = true
+        local ok, message = pcall(replacedToggle)
+        passing = false
+        if not ok then DEFAULT_CHAT_FRAME:AddMessage("OpenMap-Octo: " .. tostring(message)) end
+    elseif WorldMapFrame:IsShown() then
+        HideUIPanel(WorldMapFrame)
+    else
+        ShowUIPanel(WorldMapFrame)
+    end
+end
+
+local function DefaultMap()
+    frame:Hide()
+    if WorldMapFrame and not WorldMapFrame:IsShown() then ToggleDefault() end
+end
+Button("Default map", 94, 12, DefaultMap)
+local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 4)
+close:SetScript("OnClick", function() frame:Hide() end)
+
+canvas:SetScript("OnMouseWheel", function(_, amount)
+    local delta = amount or arg1
+    if not delta or delta == 0 then return end
+    -- Shift and the wheel change floors while a dungeon with floors is open.
+    if IsShiftKeyDown and IsShiftKeyDown() and Map.StepFloor and Map.StepFloor(delta) then return end
+    local target = animation and animation.target or view.scale
+    local scale = Map.Clamp(target * (1.28 ^ delta), view.fit, maxScale)
+    if scale == view.scale then animation = nil return end
+    local x, y = Cursor()
+    animation = {
+        before = view.scale, target = scale, elapsed = 0,
+        dx = x - view.w / 2, dy = y - view.h / 2,
+    }
+end)
+
+function Map.StartDrag()
+    animation = nil
+    local x, y = Cursor()
+    drag = {x = x, y = y}
+end
+
+function Map.StopDrag()
+    drag = nil
+    Save()
+end
+
+canvas:SetScript("OnDragStart", Map.StartDrag)
+canvas:SetScript("OnDragStop", Map.StopDrag)
+
+frame:SetScript("OnUpdate", function(_, elapsed)
+    elapsed = elapsed or arg1 or 0
+    local now = GetTime()
+    if now >= nextPoll then
+        Poll()
+        nextPoll = now + 0.25
+    end
+    if player then Turn() end
+    local drawn
+    if drag then
+        local x, y = Cursor()
+        if x ~= drag.x or y ~= drag.y then
+            view.x = view.x + (drag.x - x) / view.scale
+            view.y = view.y + (drag.y - y) / view.scale
+            drag.x, drag.y = x, y
+            ClampView()
+            Draw(paint.budget)
+            drawn = true
+        end
+    end
+    if animation then
+        animation.elapsed = animation.elapsed + elapsed
+        local blend = min(animation.elapsed / 0.13, 1)
+        local scale = animation.target
+        if blend < 1 then
+            scale = animation.before * (animation.target / animation.before) ^ (1 - (1 - blend) ^ 2)
+        end
+        view.x, view.y = Map.ZoomAt(view.x, view.y, view.scale, scale, animation.dx, animation.dy)
+        view.scale = scale
+        ClampView()
+        Draw(paint.budget)
+        drawn = true
+        if blend >= 1 then animation = nil Save() end
+    end
+    if paint.left and not drawn then Draw(paint.budget) end
+end)
+
+frame:SetScript("OnHide", function()
+    Save()
+    drag, animation = nil, nil
+    if Map.ResetDungeon then Map.ResetDungeon() end
+    if Map.ResetIcons then Map.ResetIcons() end
+    paint.frame, paint.count = paint.frame + 1, 0
+    paint.left = Paint()
+    displayed, omitted = 0, 0
+end)
+
+local events = CreateFrame("Frame")
+for _, name in ipairs({"PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "UI_SCALE_CHANGED"}) do
+    events:RegisterEvent(name)
+end
+events:SetScript("OnEvent", function(_, name)
+    local change = name or event
+    if change == "UI_SCALE_CHANGED" then
+        if frame:IsShown() then
+            Save()
+            SetViewport()
+            Restore(OpenMapOctoDB)
+            Draw()
+        end
+    else
+        Map.ResetPlayer()
+        nextPoll = 0
+    end
+end)
+
+function Map.Toggle()
+    if frame:IsShown() then frame:Hide() return end
+    if WorldMapFrame and WorldMapFrame:IsShown() then ToggleDefault() end
+    local saved = OpenMapOctoDB
+    if type(saved) ~= "table" then saved = nil end
+    player, playerStatus = Map.ReadPlayer()
+    group = Map.ReadGroup()
+    SetViewport()
+    Restore(saved, player and player.world)
+    -- Every opening centres on the player, as the Centre button does.
+    if player then
+        local near = Map.Fit(Data.worlds[player.world], view.w, view.h) * 5
+        SetView(player.x, player.y, max(view.scale, near))
+    end
+    frame:Show()
+    if player then center:Enable() else center:Disable() end
+    nextPoll = GetTime() + 0.25
+    Draw()
+end
+
+local function InBattleground()
+    if not IsInInstance then return false end
+    local _, kind = IsInInstance()
+    return kind == "pvp"
+end
+
+local function OnMapKey()
+    -- A replaced function may call back into this one.
+    if passing then
+        if stockToggle then stockToggle() end
+    elseif not frame:IsShown() and (InBattleground() or (WorldMapFrame and WorldMapFrame:IsShown())) then
+        ToggleDefault()
+    else
+        Map.Toggle()
+    end
+end
+
+-- Other addons replace ToggleWorldMap too, at login or when their settings
+-- change, so it is checked every frame and taken back.
+local keeper, entered = CreateFrame("Frame"), false
+keeper:RegisterEvent("PLAYER_ENTERING_WORLD")
+keeper:SetScript("OnEvent", function() entered = true end)
+keeper:SetScript("OnUpdate", function()
+    if entered and ToggleWorldMap ~= OnMapKey then
+        replacedToggle = ToggleWorldMap
+        ToggleWorldMap = OnMapKey
+    end
+end)
+
+SLASH_OPENMAPOCTO1, SLASH_OPENMAPOCTO2 = "/openmapocto", "/omo"
+SlashCmdList.OPENMAPOCTO = function(message)
+    if string.lower(message or "") == "stats" then
+        local pooled = 0
+        for _, pool in pairs(layers) do pooled = pooled + pool.total end
+        DEFAULT_CHAT_FRAME:AddMessage(string.format(
+            "OpenMap-Octo: %d visible tiles (%d peak), %d pooled texture objects, %d labels, %d regions using background only, %.1f ms max Lua draw",
+            displayed, peakVisible, pooled, len(labelPool), omitted, peakRenderTime))
+    else
+        Map.Toggle()
+    end
+end
