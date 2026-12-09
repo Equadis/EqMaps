@@ -13,6 +13,17 @@
 - **Missing inputs:** source zip, build zip, `README.md`, `TEST_REPORT.md` and the original Orgrimmar screenshot were not found. This review reads the installed addon.
 - Everything below describes 0.1.0. **0.1.1 changes the stacking** (see next section). Originals are in `original-0.1.0/`.
 
+## 0.12.0 Cave maps (not yet seen in game)
+
+- The client's minimap pictures of caves (dark ground, orange floor) now open in place as you zoom in, at their true position. 243 sheets in `Art/Cave###.blp` (16 MB), placed by `CaveData.lua` and drawn by `Caves.lua`. Each starts to show at 450 px wide and is solid at 730, like the dungeons.
+- First one: The Writhing Deep in Feralas (two Hive WMOs, `mini-hive_b` and `mini-hive_d`, found through WMOAreaTable area 1101). Preview: `previews-0.2.0/19-writhing-deep.png`.
+- Position comes from the ADT object placements (MODF) in terrain.MPQ; the tile layout (2 px per yard, tile corner at the group's lower-left, rotated by the placement heading minus 90 degrees) was fitted against the WMO meshes (IoU 0.96 to 0.99) and the placement boxes. Checked against known dungeons in both continents.
+- Included: all `md_*` cave, den, mine, hive, mound, crypt and tunnel WMOs, Moo cave, Dark Troll, Woodtroll temple, Winterspring cave. Left out: ships, buildings, instances that already have a map, and four placements lying inside Ironforge, Stormwind, Orgrimmar and Thunder Bluff.
+- Caves sit one level above the zone art and below dungeon maps (`Data.built.highest` is one higher), so a dungeon covers a cave under it. Caves close together share one sheet (up to 1100 yards).
+- No markers: a cave shows only by zooming in. Quest icons stay above it.
+- Texture format is DXT1 with 1-bit alpha (new here; the other art is DXT3). Decodes offline; **untested in the game client**.
+- Offline test (`test.lua`) opens every cave at 800 px and checks it draws and overlaps nothing: failures 0.
+
 ## 0.11.1 Zoom speed (not yet seen in game)
 
 - Textures that leave the screen stay loaded (up to 600) instead of being unloaded and re-read, so zooming back out costs nothing.

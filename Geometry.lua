@@ -286,9 +286,10 @@ function Map.Build(data)
             insert(area.sheets, Add(Bounds(Cut(area, area.token) or Page(area, area.token, 6, 56))))
         end
     end
-    -- Dungeon inside maps go on one more level above everything; only one of
-    -- them is ever shown.
-    data.built = {continents = continents, patches = patches, highest = highest + 1}
+    -- Cave maps go on one more level above everything, and dungeon inside maps
+    -- on the level above that, so a dungeon covers a cave under it. Only one
+    -- dungeon is ever shown.
+    data.built = {continents = continents, patches = patches, highest = highest + 2}
     return data.built
 end
 

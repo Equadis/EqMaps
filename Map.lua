@@ -479,8 +479,10 @@ local function Interior()
     if not (x > 0 and y > 0 and x < view.w and y < view.h) then x, y = view.w / 2, view.h / 2 end
     local tiles, alpha = Map.Inside(view, view.x + (x - view.w / 2) / view.scale,
                                     view.y + (y - view.h / 2) / view.scale, built.highest)
-    if not tiles then return end
-    AddTiles(tiles, alpha, detailLimit + 100)
+    if tiles then AddTiles(tiles, alpha, detailLimit + 100) end
+    if Map.Caves then
+        Map.Caves(view, built.highest - 1, function(list, shade) AddTiles(list, shade, detailLimit + 100) end)
+    end
 end
 
 local function Nearest(a, b)

@@ -1,0 +1,46 @@
+-- Cave maps: the pictures the client's own minimap draws for caves (dark
+-- ground, orange floor), laid on the world at their true place. Like a dungeon,
+-- each one starts to show when it is 450 pixels wide and is solid at 730.
+local Map, Data = OpenMapOcto, OpenMapOctoData
+local insert, len = table.insert, table.getn
+
+-- Where each continent's bounds stood before Map.Layout moved the east.
+local native = {
+    [0] = {-16000, -7466.600098, 35199.90039, 23466.6001},
+    [1] = {-17066.59961, -12799.90039, 36799.81055, 24533.2002},
+}
+
+local caves
+local function Caves()
+    if caves then return caves end
+    caves = {}
+    for _, row in ipairs(OpenMapOctoCaves or {}) do
+        local world, base = Data.worlds[row[2]], native[row[2]]
+        if world and base then
+            local x, y = Map.Project(world, (row[3] - base[1]) / base[3], (row[4] - base[2]) / base[4])
+            local w, h = row[5] * world.w / base[3], row[6] * world.h / base[4]
+            -- The art fills its whole rectangle, so one box covers the page.
+            if Map.cuts then Map.cuts[row[1]] = {0, 0, Map.artWidth, Map.artHeight} end
+            insert(caves, {token = row[1], rect = {x = x, y = y, w = w, h = h}})
+        end
+    end
+    return caves
+end
+
+Map.CaveRects = Caves
+
+-- Calls show(tiles, alpha) for every cave that is on screen and wide enough.
+function Map.Caves(view, level, show)
+    local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
+    for _, cave in ipairs(Caves()) do
+        local rect = cave.rect
+        if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
+           and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
+            local alpha = Map.DetailAlpha(rect.w * view.scale, false)
+            if alpha > 0 then
+                if not cave.tiles then cave.tiles = Map.Page(rect, cave.token, level) end
+                show(cave.tiles, alpha)
+            end
+        end
+    end
+end

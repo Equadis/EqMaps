@@ -23,6 +23,7 @@ A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
 
 * **One map**: Kalimdor and the Eastern Kingdoms sit side by side. Scroll to zoom and drag to pan, with no zone-by-zone clicking.
 * **Zoom into dungeons**: Dungeons and raids show on the map with the meeting stone icon (raids in green). Zoom in on one and its inside map fades in, lined up with the entrance. Floors have buttons, or hold Shift and scroll.
+* **Caves**: The game's own cave maps (dark ground, orange floor) open in place at their true position when you zoom in, such as The Writhing Deep in Feralas.
 * **Even zoom**: Every zone's own art fades in at the same zoom, whatever its size. Dungeon maps and cities wait until they are big enough to read.
 * **Cities and zones in place**: Cities and dungeon maps are cut to their shape and placed at their true position, so neighbours join up.
 * **Questie icons**: Quest givers, turn-ins, objectives and vendors from Questie-Octo are drawn on the map. A header button turns them on or off.
