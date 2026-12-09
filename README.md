@@ -33,7 +33,16 @@ A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
 
 ## Install
 
-Copy the `OpenMap-Octo` folder into `Interface\AddOns`. Restart the game after installing or updating, because new art needs a full restart.
+**With EqUpdater**
+
+1. EqUpdater > Add git addon > paste `https://github.com/Equadis/OpenMap-Octo` > Add > Done.
+
+**By hand**
+
+1. Open your `Interface\AddOns` folder.
+2. Save the zip there and extract it. Done. The folder can stay named `OpenMap-Octo-main`.
+
+Restart the game after installing or updating, because new art needs a full restart.
 
 Commands: `/omo` (open) and `/omo stats` (draw statistics).
 

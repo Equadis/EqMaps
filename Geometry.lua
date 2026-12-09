@@ -5,6 +5,17 @@ local min, max = math.min, math.max
 local insert = table.insert
 Map.artWidth, Map.artHeight = 1002, 668
 
+-- The folder can be named anything that matches its .toc (a downloaded zip
+-- unpacks as OpenMap-Octo-main), so art paths are built from the real name.
+Map.folder = "OpenMap-Octo"
+if GetNumAddOns and GetAddOnInfo then
+    for i = 1, GetNumAddOns() do
+        local name = GetAddOnInfo(i)
+        if name and string.find(name, "^OpenMap%-Octo") then Map.folder = name break end
+    end
+end
+Map.root = "Interface\\AddOns\\" .. Map.folder .. "\\"
+
 function Map.Clamp(value, low, high)
     return max(low, min(high, value))
 end
@@ -90,7 +101,7 @@ local function Slice(out, area, name, width, height, x, y, padded, missing, fx, 
             local function Emit(l, r, t, b, a0, a1, grad)
                 if a0 <= 0.001 and a1 <= 0.001 then return end
                 insert(out, {
-                    file = repainted and repainted[index] and "Interface\\AddOns\\OpenMap-Octo\\Sea\\" .. name .. index
+                    file = repainted and repainted[index] and Map.root .. "Sea\\" .. name .. index
                            or path .. index,
                     x = area.x + l * sx, y = area.y + t * sy,
                     w = (r - l) * sx, h = (b - t) * sy,
@@ -135,7 +146,7 @@ local function Cut(area, token)
     local box = Map.cuts and Map.cuts[token]
     if not box then return nil end
     local sx, sy = area.w / Map.artWidth, area.h / Map.artHeight
-    return {{file = "Interface\\AddOns\\OpenMap-Octo\\Art\\" .. token,
+    return {{file = Map.root .. "Art\\" .. token,
              x = area.x + box[1] * sx, y = area.y + box[2] * sy, w = box[3] * sx, h = box[4] * sy,
              u0 = 0, v0 = 0, u1 = 1, v1 = 1, a0 = 1, a1 = 1}}
 end
@@ -236,7 +247,7 @@ function Map.Build(data)
         for _, entry in ipairs(Map.patches or {}) do
             local x, y = Map.Project(city, entry[2], entry[3])
             local r, b = Map.Project(city, entry[4], entry[5])
-            local sheet = Add(Bounds({{file = "Interface\\AddOns\\OpenMap-Octo\\Sea\\" .. entry[1],
+            local sheet = Add(Bounds({{file = Map.root .. "Sea\\" .. entry[1],
                                        x = x, y = y, w = r - x, h = b - y,
                                        u0 = 0, v0 = 0, u1 = 1, v1 = 1, a0 = 1, a1 = 1}}))
             sheet.reference = around

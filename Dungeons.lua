@@ -1,7 +1,7 @@
 -- Meeting stone markers for every dungeon and raid, and the inside maps the
 -- client ships, laid on the world where the dungeon is. Raids are green.
 local Map, Data = OpenMapOcto, OpenMapOctoData
-local ICON = "Interface\\AddOns\\OpenMap-Octo\\Icons\\meetingstone"
+local ICON = OpenMapOcto.root .. "Icons\\meetingstone"
 local RAID = ICON .. "-raid"
 local insert, len = table.insert, table.getn
 local abs, floor, mod = math.abs, math.floor, math.mod

@@ -3,7 +3,7 @@ local Map, Data = OpenMapOcto, OpenMapOctoData
 local insert, len = table.insert, table.getn
 local abs, mod = math.abs, math.mod
 
-local ICONS = "Interface\\AddOns\\OpenMap-Octo\\Icons\\"
+local ICONS = OpenMapOcto.root .. "Icons\\"
 local words = {boat = "Boat", zepp = "Zeppelin", tram = "Tram"}
 
 -- Positions and routes are Atlas-CFM's for this server.
