@@ -398,6 +398,9 @@ end
 
 -- Party and raid members. Names of everyone under the cursor share one tooltip.
 local group, dots = {}, {}
+-- ECO's class markers (Icons\Class\<CLASS>.tga); anyone else gets GREY.
+local ClassFile = {DRUID = 1, HUNTER = 1, MAGE = 1, PALADIN = 1, PRIEST = 1,
+    ROGUE = 1, SHAMAN = 1, WARLOCK = 1, WARRIOR = 1}
 
 local function Dot(index)
     local dot = dots[index]
@@ -407,7 +410,9 @@ local function Dot(index)
         dot:SetHeight(16)
         local icon = dot:CreateTexture(nil, "ARTWORK")
         icon:SetAllPoints(dot)
-        icon:SetTexture("Interface\\WorldMap\\WorldMapPartyIcon")
+        icon:SetTexture(Map.root .. "Icons\\Class\\GREY")
+        icon:SetTexCoord(13 / 64, 47 / 64, 15 / 64, 49 / 64)
+        dot.icon, dot.c_class = icon, "GREY"
         dot:SetScript("OnEnter", function()
             GameTooltip:SetOwner(dot, "ANCHOR_RIGHT")
             local first = true
@@ -443,6 +448,11 @@ local function UpdateGroup()
                 used = used + 1
                 local dot = Dot(used)
                 dot.member, dot.sx, dot.sy = member, x, y
+                local class = ClassFile[member.class or ""] and member.class or "GREY"
+                if dot.c_class ~= class then
+                    dot.c_class = class
+                    dot.icon:SetTexture(Map.root .. "Icons\\Class\\" .. class)
+                end
                 dot:SetFrameLevel(top:GetFrameLevel() + 7)
                 dot:ClearAllPoints()
                 dot:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
@@ -481,7 +491,7 @@ local function Interior()
                                     view.y + (y - view.h / 2) / view.scale, built.highest)
     if tiles then AddTiles(tiles, alpha, detailLimit + 100) end
     if Map.Caves then
-        Map.Caves(view, built.highest - 1, function(list, shade) AddTiles(list, shade, detailLimit + 100) end)
+        Map.Caves(view, built.highest - 2, function(list, shade) AddTiles(list, shade, detailLimit + 100) end)
     end
 end
 

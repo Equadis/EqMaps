@@ -286,11 +286,24 @@ function Map.Build(data)
             insert(area.sheets, Add(Bounds(Cut(area, area.token) or Page(area, area.token, 6, 56))))
         end
     end
-    -- Cave maps go on one more level above everything, and dungeon inside maps
-    -- on the level above that, so a dungeon covers a cave under it. Only one
+    -- Cave maps go on one more level above everything, painted place names that
+    -- a cave would hide on the next, and dungeon inside maps above those, so a dungeon covers a cave under it. Only one
     -- dungeon is ever shown.
-    data.built = {continents = continents, patches = patches, highest = highest + 2}
+    data.built = {continents = continents, patches = patches, highest = highest + 3}
     return data.built
+end
+
+-- The painted place name of one overlay, cut out on its own so it can be drawn
+-- again above something that would hide it. box is in the overlay's pixels.
+function Map.TextTiles(area, overlay, box, level)
+    local name, width, height, x, y = overlay[1], overlay[2], overlay[3], overlay[4], overlay[5]
+    local l, r = x + max(0, box[1]), x + min(width, box[3])
+    local t, b = y + max(0, box[2]), y + min(height, box[4])
+    local fx = {l, l + 3, r - 3, r}
+    local fy = {t, t + 3, b - 3, b}
+    local tiles = Slice({}, area, name, width, height, x, y, true, {}, fx, fy)
+    for _, tile in ipairs(tiles) do tile.level = level end
+    return tiles, {l = l, t = t, r = r, b = b}
 end
 
 -- One page placed on any rectangle: its cut-out, or the whole page faded at

@@ -1,6 +1,7 @@
 -- Cave maps: the pictures the client's own minimap draws for caves (dark
 -- ground, orange floor), laid on the world at their true place. Like a dungeon,
--- each one starts to show when it is 450 pixels wide and is solid at 730.
+-- each one starts to show when it is 150 pixels wide and is solid at 350.
+-- Place names painted on the zone art under a cave are drawn again above it.
 local Map, Data = OpenMapOcto, OpenMapOctoData
 local insert, len = table.insert, table.getn
 
@@ -29,6 +30,31 @@ end
 
 Map.CaveRects = Caves
 
+-- The painted names that fall under a cave, as lists of tiles on the level above it.
+local function Names(cave, level)
+    local found, rect = {}, cave.rect
+    local texts = OpenMapOctoTexts or {}
+    for _, area in pairs(Data.zones) do
+        local boxes = texts[area.token]
+        if boxes and area.x < rect.x + rect.w and area.x + area.w > rect.x
+           and area.y < rect.y + rect.h and area.y + area.h > rect.y then
+            for _, overlay in ipairs(area.overlays) do
+                local box = boxes[overlay[1]]
+                if box then
+                    local tiles, at = Map.TextTiles(area, overlay, box, level)
+                    local sx, sy = area.w / Map.artWidth, area.h / Map.artHeight
+                    if table.getn(tiles) > 0
+                       and area.x + at.l * sx < rect.x + rect.w and area.x + at.r * sx > rect.x
+                       and area.y + at.t * sy < rect.y + rect.h and area.y + at.b * sy > rect.y then
+                        insert(found, tiles)
+                    end
+                end
+            end
+        end
+    end
+    return found
+end
+
 -- Calls show(tiles, alpha) for every cave that is on screen and wide enough.
 function Map.Caves(view, level, show)
     local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
@@ -36,10 +62,15 @@ function Map.Caves(view, level, show)
         local rect = cave.rect
         if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
            and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
-            local alpha = Map.DetailAlpha(rect.w * view.scale, false)
+            local alpha = Map.Clamp((rect.w * view.scale - 150) / 200, 0, 1)
             if alpha > 0 then
                 if not cave.tiles then cave.tiles = Map.Page(rect, cave.token, level) end
                 show(cave.tiles, alpha)
+                if not cave.text then cave.text = Names(cave, level + 1) end
+                local zone = Map.ZoneAlpha(view.scale)
+                if zone > 0 then
+                    for _, list in ipairs(cave.text) do show(list, zone) end
+                end
             end
         end
     end

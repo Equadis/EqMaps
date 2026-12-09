@@ -27,3 +27,5 @@ The textures in Art/ are the game client's own dungeon maps with the empty
 parchment cut away. They are for use with that client.
 
 The textures in Sea/ are likewise the client's own map art, repainted.
+
+Icons/Class/*.tga are the class map markers from EquadisClassicOverhaul.

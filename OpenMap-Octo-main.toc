@@ -1,13 +1,14 @@
 ## Interface: 11200
 ## Title: OpenMap-Octo
 ## Notes: Continuous world map for the legacy OctoWoW client
-## Version: 0.12.0
+## Version: 0.12.1
 ## OptionalDeps: Questie-Octo
 ## SavedVariables: OpenMapOctoDB, OpenMapOctoIcons, OpenMapOctoOptions
 Data.lua
 Geometry.lua
 Cuts.lua
 CaveData.lua
+Texts.lua
 Patches.lua
 LegacyMap.lua
 Map.lua
