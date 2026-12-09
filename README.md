@@ -8,6 +8,17 @@ A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
 
 *Previews are rendered offline from the client's map art, so icons and the player arrow are not shown.*
 
+## Screenshots
+
+![Both continents on one map](docs/shot-world.png)
+*Both continents on one map.*
+
+![Stranglethorn Vale and its neighbours](docs/shot-zone.png)
+*Zoom in and every zone shows its own detailed art.*
+
+![Zul'Gurub inside the map](docs/shot-dungeon.png)
+*Keep going and a dungeon opens in place, lined up with the world.*
+
 ## Features
 
 * **One map**: Kalimdor and the Eastern Kingdoms sit side by side. Scroll to zoom and drag to pan, with no zone-by-zone clicking.
