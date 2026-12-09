@@ -1,6 +1,6 @@
 -- Cave maps: the pictures the client's own minimap draws for caves (dark
 -- ground, orange floor), laid on the world at their true place. Like a dungeon,
--- each one starts to show when it is 150 pixels wide and is solid at 350.
+-- each one shows from the same zoom, 150 px for a cave the size of the Writhing Deep and solid at 260.
 -- Place names painted on the zone art under a cave are drawn again above it.
 local Map, Data = OpenMapOcto, OpenMapOctoData
 local insert, len = table.insert, table.getn
@@ -56,13 +56,19 @@ local function Names(cave, level)
 end
 
 -- Calls show(tiles, alpha) for every cave that is on screen and wide enough.
+-- Every cave appears at the same zoom, big or small: the width the Writhing
+-- Deep (580 yards) would have sets it, 150 px to start and solid at 260.
+function Map.CaveAlpha(scale)
+    return Map.Clamp((580 * scale - 150) / 110, 0, 1)
+end
+
 function Map.Caves(view, level, show)
     local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
     for _, cave in ipairs(Caves()) do
         local rect = cave.rect
         if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
            and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
-            local alpha = Map.Clamp((rect.w * view.scale - 150) / 200, 0, 1)
+            local alpha = Map.CaveAlpha(view.scale)
             if alpha > 0 then
                 if not cave.tiles then cave.tiles = Map.Page(rect, cave.token, level) end
                 show(cave.tiles, alpha)
