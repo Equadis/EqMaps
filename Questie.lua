@@ -205,10 +205,11 @@ function Map.DrawQuestie(toScreen, view)
             local x, y = toScreen(area.x, area.y)
             local w, h = area.w * view.scale, area.h * view.scale
             if x < view.w and y < view.h and x + w > 0 and y + h > 0 then
-                local list, waiting = Zone(area, w >= detailAt and builds > 0)
+                local detailed = Map.referenceWidth * view.scale >= detailAt
+                local list, waiting = Zone(area, detailed and builds > 0)
                 if list then
-                    insert(visible, {list = list, detail = w >= detailAt})
-                elseif waiting and w >= detailAt then
+                    insert(visible, {list = list, detail = detailed})
+                elseif waiting and detailed then
                     if builds > 0 then builds = builds - 1 else dirty = true end
                 end
             end

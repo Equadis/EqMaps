@@ -2,10 +2,17 @@
 
 A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
 
+![Both continents on one map, and zone detail](docs/preview.png)
+
+![Zooming from the world into Molten Core](docs/zoom.gif)
+
+*Previews are rendered offline from the client's map art, so icons and the player arrow are not shown.*
+
 ## Features
 
 * **One map**: Kalimdor and the Eastern Kingdoms sit side by side. Scroll to zoom and drag to pan, with no zone-by-zone clicking.
 * **Zoom into dungeons**: Dungeons and raids show on the map with the meeting stone icon (raids in green). Zoom in on one and its inside map fades in, lined up with the entrance. Floors have buttons, or hold Shift and scroll.
+* **Even zoom**: Every zone's own art fades in at the same zoom, whatever its size.
 * **Cities and zones in place**: Cities and dungeon maps are cut to their shape and placed at their true position, so neighbours join up.
 * **Questie icons**: Quest givers, turn-ins, objectives and vendors from Questie-Octo are drawn on the map. A header button turns them on or off.
 * **Boats, zeppelins and the tram**: Click a route marker to jump to where it lands.

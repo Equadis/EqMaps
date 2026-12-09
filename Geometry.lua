@@ -289,6 +289,14 @@ function Map.Page(rect, token, level)
     return tiles
 end
 
+-- Every zone's own art fades in at the same zoom, whatever its size: the width
+-- a typical zone (about 4,500 yards) would have on screen sets the fade.
+Map.referenceWidth = 4500
+
+function Map.ZoneAlpha(scale)
+    return Map.Clamp((Map.referenceWidth * scale - 170) / 220, 0, 1)
+end
+
 function Map.DetailAlpha(pixelWidth, hasOverlays)
     if hasOverlays then
         return Map.Clamp((pixelWidth - 170) / 220, 0, 1)

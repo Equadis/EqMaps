@@ -494,7 +494,7 @@ local function Gather()
         AddTiles(sheet.tiles, 1, detailLimit)
     end
     for _, sheet in ipairs(built.patches) do
-        local alpha = Map.DetailAlpha(sheet.reference.w * view.scale, true)
+        local alpha = Map.ZoneAlpha(view.scale)
         if alpha > 0 then AddTiles(sheet.tiles, alpha, detailLimit) end
     end
     Interior()
@@ -505,7 +505,7 @@ local function Gather()
         local x, y = WorldToScreen(area.x, area.y)
         local w, h = area.w * view.scale, area.h * view.scale
         if x + w > 0 and y + h > 0 and x < view.w and y < view.h then
-            local alpha = Map.DetailAlpha(w, len(area.overlays) > 0)
+            local alpha = Map.ZoneAlpha(view.scale)
             if alpha > 0.02 then
                 local dx, dy = x + w / 2 - view.w / 2, y + h / 2 - view.h / 2
                 visibleCount = visibleCount + 1
