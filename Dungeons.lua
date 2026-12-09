@@ -289,8 +289,10 @@ local function ShowButtons(place, page)
     HideButtons(count + 1)
 end
 
+-- Every inside map starts to show when its page is 450 pixels wide and is
+-- solid at 730, as Zul'Farrak's is, whatever the size of the entrance map.
 local function Fade(place, view)
-    return Map.Clamp((place.rect.w * view.scale / view.w - 0.3) / 0.25, 0, 1)
+    return Map.Clamp((place.rect.w * view.scale - 450) / 280, 0, 1)
 end
 
 -- How large a dungeon on the world counts as, for when it appears.

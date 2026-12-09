@@ -506,6 +506,8 @@ local function Gather()
         local w, h = area.w * view.scale, area.h * view.scale
         if x + w > 0 and y + h > 0 and x < view.w and y < view.h then
             local alpha = Map.ZoneAlpha(view.scale)
+            -- A city's art waits until it is wide enough to read.
+            if len(area.overlays) == 0 then alpha = min(alpha, Map.DetailAlpha(w, false)) end
             if alpha > 0.02 then
                 local dx, dy = x + w / 2 - view.w / 2, y + h / 2 - view.h / 2
                 visibleCount = visibleCount + 1

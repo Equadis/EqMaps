@@ -11,7 +11,10 @@ Press **M** and get Kalimdor and the Eastern Kingdoms on a single map. Scroll to
 - **You and your group:** your arrow and party/raid dots, and **Centre** snaps back to you. It also recentres on you each time it opens.
 - **Default map:** one button switches back to the stock world map.
 
-**Install:** copy the `OpenMap-Octo` folder into `Interface\AddOns` and restart the game.
+**Install**
+With EqUpdater: Add git addon > paste the link below > Add > Done.
+By hand: open your AddOns folder, save the zip there and extract it. Done. No renaming needed.
+Restart the game afterwards.
 
 **Download and screenshots:** https://github.com/Equadis/OpenMap-Octo
 
