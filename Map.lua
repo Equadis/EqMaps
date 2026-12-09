@@ -564,6 +564,7 @@ local function Draw(budget)
     Gather()
     if Map.DrawQuestie then Map.DrawQuestie(WorldToScreen, view) end
     if Map.DrawPfQuest then Map.DrawPfQuest(WorldToScreen, view) end
+    if Map.DrawWaypoints then Map.DrawWaypoints(WorldToScreen, view) end
     if Map.DrawDungeons then Map.DrawDungeons(WorldToScreen, view) end
     if Map.DrawTransports then Map.DrawTransports(WorldToScreen, view) end
     paint.left = Paint(type(budget) == "number" and budget or nil)
@@ -686,6 +687,14 @@ function Map.StopDrag()
     Save()
 end
 
+-- Where the cursor is in world yards.
+function Map.CursorWorld()
+    local x, y = Cursor()
+    return view.x + (x - view.w / 2) / view.scale, view.y + (y - view.h / 2) / view.scale
+end
+canvas:SetScript("OnMouseUp", function()
+    if Map.CanvasClick then Map.CanvasClick(arg1) end
+end)
 canvas:SetScript("OnDragStart", Map.StartDrag)
 canvas:SetScript("OnDragStop", Map.StopDrag)
 
