@@ -69,7 +69,7 @@ if not OpenMapOctoFrame then return end
 local panel = CreateFrame("Frame", nil, OpenMapOctoFrame)
 panel:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -14, -72)
 panel:SetWidth(230)
-panel:SetHeight(160)
+panel:SetHeight(216)
 panel:SetFrameStrata("FULLSCREEN")
 panel:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -104,6 +104,8 @@ Check("levels", "Show level ranges", 39)
 Check("dungeons", "Show dungeon icons", 67)
 Check("raids", "Show raid icons", 95)
 Check("transports", "Show boats, zeppelins, tram", 123)
+Check("terrain", "Minimap terrain (off: painted)", 151)
+Check("bosses", "Show boss skulls", 179)
 
 local button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
 button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -268, -35)

@@ -1,11 +1,14 @@
 ## Interface: 11200
 ## Title: OpenMap-Octo
 ## Notes: Continuous world map for the legacy OctoWoW client
-## Version: 0.13.2
+## Version: 0.14.0
 ## OptionalDeps: Questie-Octo, pfQuest, pfQuest-turtle, pfQuest-octo, EquadisClassicOverhaul
 ## SavedVariables: OpenMapOctoDB, OpenMapOctoIcons, OpenMapOctoOptions
 Data.lua
 Geometry.lua
+TerrainData.lua
+DungeonArt.lua
+BossData.lua
 Cuts.lua
 CaveData.lua
 Texts.lua
@@ -14,6 +17,7 @@ LegacyMap.lua
 Map.lua
 Dungeons.lua
 Caves.lua
+Terrain.lua
 Questie.lua
 PfQuest.lua
 Waypoints.lua

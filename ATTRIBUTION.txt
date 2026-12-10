@@ -26,6 +26,12 @@ ZoneLevelRange.lua (adapted there from LevelRange).
 The textures in Art/ are the game client's own dungeon maps with the empty
 parchment cut away. They are for use with that client.
 
+The textures in Terrain/ and Art/Mini/ are the client's own minimap tiles,
+shrunk or assembled.
+
 The textures in Sea/ are likewise the client's own map art, repainted.
 
 Icons/Class/*.tga are the class map markers from EquadisClassicOverhaul.
+
+Boss positions in BossData.lua come from the spawn data Questie-Octo ships
+(from pfQuest); boss names follow Atlas-CFM's instance lists.

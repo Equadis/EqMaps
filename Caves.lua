@@ -35,10 +35,26 @@ function Map.CaveAlpha(scale)
     return Map.Clamp((580 * scale - 150) / 110, 0, 1)
 end
 
+-- Ironforge and Undercity are under their mountains, so the minimap look
+-- lays their own minimap pictures there, like caves.
+local cities
+local function Cities()
+    if cities then return cities end
+    cities = {}
+    for _, row in ipairs(Map.miniCities or {}) do
+        local world, base = Data.worlds[row[2]], native[row[2]]
+        local x, y = Map.Project(world, (row[3] - base[1]) / base[3], (row[4] - base[2]) / base[4])
+        insert(cities, {token = "Mini\\" .. row[1],
+                        rect = {x = x, y = y, w = row[5] * world.w / base[3], h = row[6] * world.h / base[4]}})
+    end
+    return cities
+end
+Map.CityRects = Cities
+
 function Map.Caves(view, level, show)
     Map.caveShown = Map.CaveAlpha(view.scale) >= 0.5
     local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
-    for _, cave in ipairs(Caves()) do
+    local function Draw(cave, level)
         local rect = cave.rect
         if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
            and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
@@ -48,6 +64,12 @@ function Map.Caves(view, level, show)
                 show(cave.tiles, alpha)
             end
         end
+    end
+    for _, cave in ipairs(Caves()) do
+        if not (Map.UnderDungeon and Map.UnderDungeon(cave.rect)) then Draw(cave, level) end
+    end
+    if Map.Minimap and Map.Minimap() then
+        for _, city in ipairs(Cities()) do Draw(city, level - 1) end
     end
 end
 

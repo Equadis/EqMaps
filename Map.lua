@@ -396,6 +396,59 @@ local function PlaceLabel(index, area, x, y)
     return true
 end
 
+-- Sub-zone names, smaller, kept clear of the zone names and each other.
+local places = {}
+local function PlaceName(index, name, x, y)
+    local label = places[index]
+    if not label then
+        label = top:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        label:SetShadowColor(0, 0, 0, 1)
+        label:SetShadowOffset(1, -1)
+        places[index] = label
+    end
+    if label.shownName ~= name then
+        label.shownName = name
+        label:SetText(name)
+        label.half = label:GetStringWidth() / 2 + 4
+    end
+    local half = label.half
+    if x < half or x > view.w - half or y < 8 or y > view.h - 8 then return false end
+    for i = 1, placedCount do
+        local active = placed[i]
+        if y < active.last + 13 and y > active.first - 13 and abs(x - active.x) < half + active.half then
+            return false
+        end
+    end
+    placedCount = placedCount + 1
+    local spot = placed[placedCount]
+    if not spot then spot = {} placed[placedCount] = spot end
+    spot.x, spot.first, spot.last, spot.half = x, y, y, half
+    label:ClearAllPoints()
+    label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+    label:Show()
+    return true
+end
+
+local function PlaceNames(minimap)
+    local used = 0
+    if minimap and view.scale >= Map.placeScale then
+        for _, region in ipairs(visible) do
+            local area = region.area
+            for _, entry in ipairs(Map.Places(area) or {}) do
+                local wx, wy = Map.Project(area, entry[2] / Map.artWidth, entry[3] / Map.artHeight)
+                local x, y = WorldToScreen(wx, wy)
+                if x > 0 and y > 0 and x < view.w and y < view.h and used < 80
+                   and not (Map.Covered and Map.Covered(wx, wy))
+                   and not (Map.CaveCovers and Map.CaveCovers(wx, wy))
+                   and PlaceName(used + 1, entry[1], x, y) then
+                    used = used + 1
+                end
+            end
+        end
+    end
+    for i = used + 1, len(places) do places[i]:Hide() end
+end
+
 -- Party and raid members. Names of everyone under the cursor share one tooltip.
 local group, dots = {}, {}
 -- ECO's class markers (Icons\Class\<CLASS>.tga); anyone else gets GREY.
@@ -500,14 +553,29 @@ local function Nearest(a, b)
     return a.distance < b.distance
 end
 
+local function ShowTerrain(list, alpha) AddTiles(list, alpha, detailLimit) end
+
 local function Gather()
-    for _, sheet in ipairs(built.continents) do
-        for _, tile in ipairs(sheet.tiles) do tile.always = true end
-        AddTiles(sheet.tiles, 1, detailLimit)
+    local minimap = Map.Minimap and Map.Minimap()
+    if paper.minimap ~= minimap then
+        paper.minimap = minimap
+        if minimap then
+            paper:SetTexture(Map.sea[1], Map.sea[2], Map.sea[3], 1)
+        else
+            paper:SetTexture(0.31, 0.24, 0.15, 1)
+        end
     end
-    for _, sheet in ipairs(built.patches) do
-        local alpha = Map.ZoneAlpha(view.scale)
-        if alpha > 0 then AddTiles(sheet.tiles, alpha, detailLimit) end
+    if minimap then
+        Map.Terrain(view, ShowTerrain)
+    else
+        for _, sheet in ipairs(built.continents) do
+            for _, tile in ipairs(sheet.tiles) do tile.always = true end
+            AddTiles(sheet.tiles, 1, detailLimit)
+        end
+        for _, sheet in ipairs(built.patches) do
+            local alpha = Map.ZoneAlpha(view.scale)
+            if alpha > 0 then AddTiles(sheet.tiles, alpha, detailLimit) end
+        end
     end
     Interior()
 
@@ -527,7 +595,7 @@ local function Gather()
                 if not entry then entry = {} visible[visibleCount] = entry end
                 entry.area, entry.alpha, entry.distance = area, alpha, dx * dx + dy * dy
                 -- Painted place names stay above the art that overlaps them.
-                local texts = Map.AreaTexts(area, built.highest - 2)
+                local texts = not minimap and Map.AreaTexts(area, built.highest - 2)
                 if texts then
                     for _, list in ipairs(texts) do AddTiles(list, alpha, detailLimit) end
                 end
@@ -551,11 +619,14 @@ local function Gather()
         local complete = true
         local shade = region.alpha
         if region.area == Map.dimmed then shade = shade * Map.dim end
-        for _, sheet in ipairs(region.area.sheets) do
-            complete = AddTiles(sheet.tiles, shade, detailLimit) and complete
+        if not minimap then
+            for _, sheet in ipairs(region.area.sheets) do
+                complete = AddTiles(sheet.tiles, shade, detailLimit) and complete
+            end
         end
         if not complete then omitted = omitted + 1 end
     end
+    PlaceNames(minimap)
 end
 
 local function Draw(budget)
@@ -679,7 +750,8 @@ end)
 function Map.StartDrag()
     animation = nil
     local x, y = Cursor()
-    drag = {x = x, y = y}
+    local picture = IsAltKeyDown and IsAltKeyDown() and Map.GrabPicture and Map.GrabPicture()
+    drag = {x = x, y = y, picture = picture}
 end
 
 function Map.StopDrag()
@@ -693,6 +765,7 @@ function Map.CursorWorld()
     return view.x + (x - view.w / 2) / view.scale, view.y + (y - view.h / 2) / view.scale
 end
 canvas:SetScript("OnMouseUp", function()
+    if arg1 == "RightButton" and IsAltKeyDown and IsAltKeyDown() and Map.ResetPicture and Map.ResetPicture() then return end
     if Map.CanvasClick then Map.CanvasClick(arg1) end
 end)
 canvas:SetScript("OnDragStart", Map.StartDrag)
@@ -710,8 +783,12 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     if drag then
         local x, y = Cursor()
         if x ~= drag.x or y ~= drag.y then
-            view.x = view.x + (drag.x - x) / view.scale
-            view.y = view.y + (drag.y - y) / view.scale
+            if drag.picture then
+                Map.MovePicture((x - drag.x) / view.scale, (y - drag.y) / view.scale)
+            else
+                view.x = view.x + (drag.x - x) / view.scale
+                view.y = view.y + (drag.y - y) / view.scale
+            end
             drag.x, drag.y = x, y
             ClampView()
             Draw(paint.budget)

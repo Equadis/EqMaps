@@ -170,6 +170,7 @@ function Map.Layout(data)
     local west, east = data.worlds[1], data.worlds[0]
     local scale = west.h / east.h
     local lift = west.y - east.y * scale
+    Map.eastScale, Map.eastLift = scale, lift
     local function Move(area)
         area.x, area.y = area.x * scale + Map.eastX, area.y * scale + lift
         area.w, area.h = area.w * scale, area.h * scale
