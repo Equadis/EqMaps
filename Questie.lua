@@ -27,12 +27,16 @@ local function Setting(key)
     return QuestieOcto.MinimapSettings:Get(key) and true or false
 end
 
--- Mirrors the filters Questie-Octo applies to its own world map. Meeting
--- stones are left out: this map has its own dungeon markers.
+-- Quest icons follow Questie-Octo's world map filters and this map's own
+-- switches. Townsfolk are drawn by Icons.lua, and meeting stones by the
+-- dungeon markers.
 local function Enabled(role)
-    if role == "meetingStone" then return false end
-    if services[role] then return Setting(services[role]) end
+    if role == "meetingStone" or services[role] then return false end
     if not Setting("enableMapIcons") then return false end
+    if Map.IconOn then
+        local kind = (role == "available" or role == "turnin" or role == "itemStart") and role or "objective"
+        if not Map.IconOn(kind) then return false end
+    end
     if role == "itemStart" then
         return Setting("enableAvailable") and Setting("showItemStartQuests") and Setting("showItemStartMap")
     elseif role == "available" then

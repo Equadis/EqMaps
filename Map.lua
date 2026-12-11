@@ -649,6 +649,7 @@ local function Draw(budget)
     paint.frame, paint.count = paint.frame + 1, 0
     Gather()
     if Map.DrawQuestie then Map.DrawQuestie(WorldToScreen, view) end
+    if Map.DrawIcons then Map.DrawIcons(WorldToScreen, view) end
     if Map.DrawPfQuest then Map.DrawPfQuest(WorldToScreen, view) end
     if Map.DrawWaypoints then Map.DrawWaypoints(WorldToScreen, view) end
     if Map.DrawDungeons then Map.DrawDungeons(WorldToScreen, view) end

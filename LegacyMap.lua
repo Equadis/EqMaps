@@ -79,6 +79,27 @@ function Map.UnitOffset(unit)
     return (x - px) / perYard, (py - y) / perYard
 end
 
+-- Landmarks on the player's zone map, which is where the flag from a guard's
+-- directions appears.
+function Map.ReadLandmarks()
+    local found = {}
+    if not (GetNumMapLandmarks and GetMapLandmarkInfo) or WorldMapFrame and WorldMapFrame:IsShown() then
+        return found
+    end
+    Map.ReadPlayer()
+    local token = CurrentToken()
+    local area = token and token == playerKey and Data.zones[token]
+    if not area then return found end
+    for i = 1, GetNumMapLandmarks() do
+        local name, description, icon, u, v = GetMapLandmarkInfo(i)
+        if name and icon and Map.IsPosition(u, v) then
+            local x, y = Map.Project(area, u, v)
+            table.insert(found, {x = x, y = y, name = name, description = description, icon = icon})
+        end
+    end
+    return found
+end
+
 -- Party and raid positions are given as fractions of whichever map is selected.
 local nextWide, far = 0, {}
 
