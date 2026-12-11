@@ -41,13 +41,14 @@ OpenMapOcto.bosses = {
         {"Velthelaxx the Defiler", 560, 430, "26"},
     },
     BlackMorass = {
-        {"Antnormi", 170, 616, "62"},
-        {"Chronar", 283, 158, "62"},
-        {"Drifting Avatar of Sand", 329, 73, "62"},
-        {"Epidamu", 264, 125, "62"},
-        {"Medivh", 169, 647, "63"},
-        {"Mossheart", 343, 500, "62"},
-        {"Time-Lord Epochronos", 280, 154, "62"},
+        {"Antnormi", 427, 501, "62"},
+        {"Chronar", 522, 115, "62"},
+        {"Drifting Avatar of Sand", 561, 44, "62"},
+        {"Epidamu", 506, 88, "62"},
+        {"Medivh", 427, 528, "63"},
+        {"Mossheart", 573, 403, "62"},
+        {"Rotmaw", 235, 547, "62"},
+        {"Time-Lord Epochronos", 520, 112, "62"},
     },
     BlackrockDepths = {
         {"Ambassador Flamelash", 562, 265, "57"},
@@ -133,10 +134,6 @@ OpenMapOcto.bosses = {
     EmeraldSanctum = {
         {"Erennius", 637, 177, "63"},
         {"Solnius", 705, 156, "63"},
-    },
-    FrostmaneHollow = {
-        {"Battlemaster Ubukaz", 478, 393, "16"},
-        {"Ranix Crackbolt", 560, 555, "18"},
     },
     Gnomeregan = {
         {"High Tinker Mekkatorque", 732, 79, "63"},

@@ -64,7 +64,7 @@ local list = {
     {"Dun Morogh", 0.23, 0.38, "Gnomeregan", "29-38", Pages("Gnomeregan", 4)},
     {"Dun Morogh", 0.66, 0.40, "Frostmane Hollow", "13-20", Pages("FrostmaneHollow", 1)},
     {"Searing Gorge", 0.95, 0.53, "Hateforge Quarry", "52-60", Pages("HateforgeQuarry", 1)},
-    {"Deadwind Pass", 0.45, 0.75, "Karazhan Crypt", "58-60", Pages("KarazhanCrypt", 1)},
+    {"Deadwind Pass", 0.3915, 0.721, "Karazhan Crypt", "58-60", Pages("KarazhanCrypt", 1)},
     {"Deadwind Pass", 0.46, 0.70, "Karazhan", "58-60 raid", karazhan},
     {"Tirisfal Glades", 0.86, 0.31, "Scarlet Monastery", "26-45", Pages("ScarletMonastery", 4, "Wing")},
     {"Western Plaguelands", 0.69, 0.74, "Scholomance", "58-60", Pages("Scholomance", 4)},
@@ -592,7 +592,8 @@ local found, taken, drawn = {}, {}, {}
 -- The dungeon pages showing, for their boss skulls.
 local opened = {}
 local function Opened(token, rect)
-    if not token then return end
+    -- the Black Morass skulls fit its minimap picture, not the painted page
+    if not token or token == "BlackMorass" then return end
     insert(opened, {art = string.gsub(string.gsub(token, "^Mini\\", ""), "_%d+$", ""), rect = rect})
 end
 

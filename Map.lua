@@ -107,6 +107,7 @@ local function Facing()
     end
     if arrowModel then return arrowModel:GetFacing() end
 end
+Map.Facing = Facing
 
 -- Turns the arrow by rotating the part of the picture each corner shows.
 -- Facing is in radians, zero for north and growing counter-clockwise.
@@ -339,6 +340,31 @@ local function AddTiles(tiles, alpha, limit)
     return true
 end
 
+-- Bigger places get bigger names.
+local function Sized(label, size)
+    if label.textSize == size then return end
+    label.textSize, label.shownName = size, nil
+    local face = label.GetFont and label:GetFont()
+    label:SetFont(face or "Fonts\\FRIZQT__.TTF", size)
+end
+
+-- Takes the room for a name, unless an earlier one is already there.
+local function Claim(x, first, last, half, pad)
+    if x < half or x > view.w - half or first < 8 or last > view.h - 8 then return false end
+    for i = 1, placedCount do
+        local active = placed[i]
+        if first - pad < active.last + active.pad and last + pad > active.first - active.pad
+           and abs(x - active.x) < half + active.half then
+            return false
+        end
+    end
+    placedCount = placedCount + 1
+    local spot = placed[placedCount]
+    if not spot then spot = {} placed[placedCount] = spot end
+    spot.x, spot.first, spot.last, spot.half, spot.pad = x, first, last, half, pad
+    return true
+end
+
 local function PlaceLabel(index, area, x, y)
     local label = labelPool[index]
     if not label then
@@ -350,6 +376,8 @@ local function PlaceLabel(index, area, x, y)
         label.levels:SetShadowOffset(1, -1)
         labelPool[index] = label
     end
+    local size = area.w >= 4500 and 19 or 16
+    Sized(label, size)
     local r, g, b, levels, lr, lg, lb = 1, 1, 1
     if Map.LabelStyle then r, g, b, levels, lr, lg, lb = Map.LabelStyle(area) end
     if label.shownName ~= area.name then
@@ -361,21 +389,10 @@ local function PlaceLabel(index, area, x, y)
         label.red, label.green, label.blue = r, g, b
         label:SetTextColor(r, g, b)
     end
-    local half = label.half
-    -- A level line makes the label twice as tall.
+    -- A level line goes under the name.
     local first, last = y, y
-    if levels then last = y + 12 end
-    if x < half or x > view.w - half or first < 8 or last > view.h - 8 then return false end
-    for i = 1, placedCount do
-        local active = placed[i]
-        if first < active.last + 15 and last > active.first - 15 and abs(x - active.x) < half + active.half then
-            return false
-        end
-    end
-    placedCount = placedCount + 1
-    local spot = placed[placedCount]
-    if not spot then spot = {} placed[placedCount] = spot end
-    spot.x, spot.first, spot.last, spot.half = x, first, last, half
+    if levels then last = y + size / 2 + 6 end
+    if not Claim(x, first, last, label.half, size / 2) then return false end
     label:ClearAllPoints()
     label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
     label:Show()
@@ -396,9 +413,10 @@ local function PlaceLabel(index, area, x, y)
     return true
 end
 
--- Sub-zone names, smaller, kept clear of the zone names and each other.
+-- Area names, smaller, kept clear of the zone names and each other. Sizes run
+-- from 0 (a room) to 3 (a wide stretch of land).
 local places = {}
-local function PlaceName(index, name, x, y)
+local function PlaceName(index, name, x, y, rank)
     local label = places[index]
     if not label then
         label = top:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -406,23 +424,14 @@ local function PlaceName(index, name, x, y)
         label:SetShadowOffset(1, -1)
         places[index] = label
     end
+    local size = Map.placeSizes[rank]
+    Sized(label, size)
     if label.shownName ~= name then
         label.shownName = name
         label:SetText(name)
         label.half = label:GetStringWidth() / 2 + 4
     end
-    local half = label.half
-    if x < half or x > view.w - half or y < 8 or y > view.h - 8 then return false end
-    for i = 1, placedCount do
-        local active = placed[i]
-        if y < active.last + 13 and y > active.first - 13 and abs(x - active.x) < half + active.half then
-            return false
-        end
-    end
-    placedCount = placedCount + 1
-    local spot = placed[placedCount]
-    if not spot then spot = {} placed[placedCount] = spot end
-    spot.x, spot.first, spot.last, spot.half = x, y, y, half
+    if not Claim(x, y, y, label.half, size / 2) then return false end
     label:ClearAllPoints()
     label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
     label:Show()
@@ -431,17 +440,23 @@ end
 
 local function PlaceNames(minimap)
     local used = 0
-    if minimap and view.scale >= Map.placeScale then
-        for _, region in ipairs(visible) do
-            local area = region.area
-            for _, entry in ipairs(Map.Places(area) or {}) do
-                local wx, wy = Map.Project(area, entry[2] / Map.artWidth, entry[3] / Map.artHeight)
-                local x, y = WorldToScreen(wx, wy)
-                if x > 0 and y > 0 and x < view.w and y < view.h and used < 80
-                   and not (Map.Covered and Map.Covered(wx, wy))
-                   and not (Map.CaveCovers and Map.CaveCovers(wx, wy))
-                   and PlaceName(used + 1, entry[1], x, y) then
-                    used = used + 1
+    -- The biggest are placed first, so they keep their room.
+    for rank = 3, 0, -1 do
+        if minimap and view.scale >= Map.placeFrom[rank] then
+            for _, region in ipairs(visible) do
+                local area = region.area
+                for _, entry in ipairs(Map.Places(area) or {}) do
+                    if entry[4] == rank and used < 150 then
+                        local wx, wy = Map.Project(area, entry[2] / Map.artWidth, entry[3] / Map.artHeight)
+                        local x, y = WorldToScreen(wx, wy)
+                        -- A name from inside a building belongs on its cave or city picture.
+                        if x > 0 and y > 0 and x < view.w and y < view.h
+                           and not (Map.Covered and Map.Covered(wx, wy))
+                           and (entry[5] or not (Map.CaveCovers and Map.CaveCovers(wx, wy)))
+                           and PlaceName(used + 1, entry[1], x, y, rank) then
+                            used = used + 1
+                        end
+                    end
                 end
             end
         end

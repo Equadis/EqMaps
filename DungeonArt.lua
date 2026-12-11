@@ -28,25 +28,26 @@ OpenMapOcto.mini = {
     BlackwingLair = {-55.4, -56.2, 1110.3, 779.1, 777, 505},
     AhnQiraj = {254.1, -7.9, 832.3, 795.4, 977, 651},
     AhnQiraj2f = {216.6, 43.9, 572.9, 597.0, 2777, 1851},
-    Karazhan = {-0.6, -0.1, 1002.0, 668.0, 619, 410},
+    Karazhan = {226.6, 1.6, 783.5, 664.7, 619, 410},
     Naxxramas = {145.5, -16.4, 748.1, 696.2, 1991, 1318},
     Naxxramas2f = {172.4, -20.6, 666.9, 673.1, 652, 439},
     KarazhanCrypt = {6.3, -48.8, 1046.4, 698.7, 546, 391},
     CrescentGrove = {224.8, -14.4, 473.5, 746.5, 2643, 1751},
     EmeraldSanctum = {389.9, 0.8, 541.1, 710.7, 1273, 853},
     HateforgeQuarry = {124.3, 34.5, 703.4, 712.1, 752, 510},
-    UpperKarazhan = {189.5, -0.1, 812.1, 668.0, 823, 549},
+    UpperKarazhan = {155.8, 84.0, 711.0, 704.5, 823, 549},
     DragonmawRetreat = {-12.2, -47.4, 774.5, 722.8, 1634, 1073},
     StormwroughtRuins = {36.0, -16.9, 530.9, 719.5, 1980, 1350},
     Timbermaw = {-37.2, -8.4, 755.9, 723.6, 1425, 962},
     WindhornCanyon = {94.7, -115.2, 472.6, 938.7, 1234, 829},
-    FrostmaneHollow = {-885.5, -45.2, 1504.5, 794.8, 1011, 653},
-    BlackMorass = {138.6, 0.0, 724.9, 668.0, 1175, 783},
+    FrostmaneHollow = {101.7, -0.2, 474.7, 657.8, 1011, 653},
+    BlackMorass = {147.0, 0.0, 707.9, 668.0, 1506, 1004},
 }
--- Underground cities: {name, world, x, y, width, height} in yards.
+-- Underground cities and the Caverns of Time: {name, world, x, y, width, height} in yards.
 OpenMapOcto.miniCities = {
     {"Ironforge", 0, 797.5, 4536.7, 650.0, 593.0},
     {"Undercity", 0, -795.2, -1913.0, 824.0, 716.0},
+    {"CavernsOfTime", 1, 3868.6, 7970.4, 1128.0, 973.0},
 }
 -- Floors, lowest first, in Art/Mini as <name>_<n>.
 OpenMapOcto.miniFloors = {
@@ -60,4 +61,4 @@ OpenMapOcto.miniFloors = {
     TheTempleOfAtalHakkar = 3,
 }
 -- Where the way into the Black Morass is on its page.
-OpenMapOcto.morassDoor = {828, 458}
+OpenMapOcto.morassDoor = {944, -483}

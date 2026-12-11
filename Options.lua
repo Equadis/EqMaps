@@ -69,7 +69,7 @@ if not OpenMapOctoFrame then return end
 local panel = CreateFrame("Frame", nil, OpenMapOctoFrame)
 panel:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -14, -72)
 panel:SetWidth(230)
-panel:SetHeight(216)
+panel:SetHeight(328)
 panel:SetFrameStrata("FULLSCREEN")
 panel:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -94,6 +94,7 @@ local function Check(key, text, offset)
         if type(OpenMapOctoOptions) ~= "table" then OpenMapOctoOptions = {} end
         local ticked = box:GetChecked()
         OpenMapOctoOptions[key] = ticked == 1 or ticked == true
+        if Map.Way then Map.Way.Apply() end
         Map.Redraw()
     end)
     return box
@@ -106,6 +107,10 @@ Check("raids", "Show raid icons", 95)
 Check("transports", "Show boats, zeppelins, tram", 123)
 Check("terrain", "Minimap terrain (off: painted)", 151)
 Check("bosses", "Show boss skulls", 179)
+Check("wayArrow", "Waypoint arrow", 207)
+Check("wayClear", "Remove waypoint on arrival", 235)
+Check("wayMinimap", "Waypoint on the minimap", 263)
+Check("wayCorpse", "Mark where you died", 291)
 
 local button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
 button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -268, -35)

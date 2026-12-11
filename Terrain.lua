@@ -105,9 +105,10 @@ function Map.Terrain(view, show)
     if count > 0 then show(near, alpha) end
 end
 
--- Sub-zone names, which the painted art carried in its pictures. They show
--- once a typical zone is about 800 px wide.
-Map.placeScale = 0.18
+-- Area names (PlaceData.lua). By size, 0 to 3: the letter height, and the zoom
+-- each first shows at.
+Map.placeSizes = {[0] = 10, [1] = 11, [2] = 13, [3] = 15}
+Map.placeFrom = {[0] = 0.7, [1] = 0.28, [2] = 0.16, [3] = 0.1}
 
 function Map.Places(area)
     return Map.terrain.places[area.token]

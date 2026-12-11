@@ -44,7 +44,7 @@ local function Cities()
     for _, row in ipairs(Map.miniCities or {}) do
         local world, base = Data.worlds[row[2]], native[row[2]]
         local x, y = Map.Project(world, (row[3] - base[1]) / base[3], (row[4] - base[2]) / base[4])
-        insert(cities, {token = "Mini\\" .. row[1],
+        insert(cities, {token = "Mini\\" .. row[1], early = row[1] == "CavernsOfTime",
                         rect = {x = x, y = y, w = row[5] * world.w / base[3], h = row[6] * world.h / base[4]}})
     end
     return cities
@@ -58,7 +58,8 @@ function Map.Caves(view, level, show)
         local rect = cave.rect
         if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
            and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
-            local alpha = Map.CaveAlpha(view.scale)
+            -- the Caverns of Time lead to a raid: they show when dungeons do
+            local alpha = (cave.early and Map.DungeonAlpha or Map.CaveAlpha)(view.scale)
             if alpha > 0 then
                 if not cave.tiles then cave.tiles = Map.Page(rect, cave.token, level) end
                 show(cave.tiles, alpha)
