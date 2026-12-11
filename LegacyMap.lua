@@ -62,6 +62,23 @@ function Map.ReadPlayer()
     return { world = area.world, x = x, y = y, zone = area.name or area.token }
 end
 
+-- Yards east and north from the player to a party or raid member, from the same
+-- map positions the world map uses. nil unless the player's own zone is the one
+-- selected and both are on it. Never changes the selection.
+function Map.UnitOffset(unit)
+    if WorldMapFrame and WorldMapFrame:IsShown() then return nil end
+    local token = CurrentToken()
+    local area = token and token == playerKey and Data.zones[token]
+    if not area then return nil end
+    local pu, pv = GetPlayerMapPosition("player")
+    local u, v = GetPlayerMapPosition(unit)
+    if not (Map.IsPosition(pu, pv) and Map.IsPosition(u, v)) then return nil end
+    local px, py = Map.Project(area, pu, pv)
+    local x, y = Map.Project(area, u, v)
+    local perYard = area.world == 0 and Map.eastScale or 1
+    return (x - px) / perYard, (py - y) / perYard
+end
+
 -- Party and raid positions are given as fractions of whichever map is selected.
 local nextWide, far = 0, {}
 

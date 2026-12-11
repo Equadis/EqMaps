@@ -68,7 +68,7 @@ if not OpenMapOctoFrame then return end
 
 local panel = CreateFrame("Frame", nil, OpenMapOctoFrame)
 panel:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -14, -72)
-panel:SetWidth(230)
+panel:SetWidth(450)
 panel:SetHeight(328)
 panel:SetFrameStrata("FULLSCREEN")
 panel:SetBackdrop({
@@ -80,20 +80,24 @@ panel:SetBackdrop({
 panel:EnableMouse(true)
 panel:Hide()
 
-local function Check(key, text, offset)
+local function Check(key, text, offset, left, get, set)
     local box = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     box:SetWidth(26)
     box:SetHeight(26)
-    box:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -offset)
+    box:SetPoint("TOPLEFT", panel, "TOPLEFT", left or 10, -offset)
     local label = box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     label:SetPoint("LEFT", box, "RIGHT", 2, 0)
     label:SetText(text)
-    box:SetChecked(Option(key))
-    box:SetScript("OnShow", function() box:SetChecked(Option(key)) end)
+    get = get or function() return Option(key) end
+    box:SetChecked(get())
+    box:SetScript("OnShow", function() box:SetChecked(get()) end)
     box:SetScript("OnClick", function()
-        if type(OpenMapOctoOptions) ~= "table" then OpenMapOctoOptions = {} end
         local ticked = box:GetChecked()
-        OpenMapOctoOptions[key] = ticked == 1 or ticked == true
+        ticked = ticked == 1 or ticked == true
+        if set then set(ticked) return end
+        if type(OpenMapOctoOptions) ~= "table" then OpenMapOctoOptions = {} end
+        OpenMapOctoOptions[key] = ticked
+        if Map.Mini then Map.Mini.Apply() end
         if Map.Way then Map.Way.Apply() end
         Map.Redraw()
     end)
@@ -111,6 +115,28 @@ Check("wayArrow", "Waypoint arrow", 207)
 Check("wayClear", "Remove waypoint on arrival", 235)
 Check("wayMinimap", "Waypoint on the minimap", 263)
 Check("wayCorpse", "Mark where you died", 291)
+
+-- The minimap's own switches, in the second column.
+local Mini = Map.Mini
+if Mini then
+    local function Setting(key, text, offset)
+        Check(key, text, offset, 232, function() return Mini.module:Config()[key] and true or false end,
+              function(on)
+                  Mini.module:Config()[key] = on
+                  Mini.Apply()
+              end)
+    end
+    Check("minimap", "Use this minimap", 11, 232)
+    Setting("squareMinimap", "Square minimap", 39)
+    Setting("showLocation", "Zone name bar", 67)
+    Setting("showTime", "Clock", 95)
+    Setting("minimapCoordinates", "Coordinates", 123)
+    Setting("minimapCollect", "Gather addon buttons", 151)
+    Setting("replacePlayerIcons", "Class icons for your group", 179)
+    Setting("thinPins", "Thin stacked quest pins", 207)
+    Setting("minimapWheel", "Zoom with the mouse wheel", 235)
+    Check("unlock", "Unlock to move and resize", 263, 232, Mini.Unlocked, Mini.Unlock)
+end
 
 local button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
 button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -268, -35)

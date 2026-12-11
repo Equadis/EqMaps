@@ -29,6 +29,7 @@ A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
 * **Questie icons**: Quest givers, turn-ins, objectives and vendors from Questie-Octo are drawn on the map. A header button turns them on or off.
 * **pfQuest nodes**: Quest and spawn nodes from pfQuest are drawn too, with its own icons, colours and tooltips. The same header button hides them.
 * **Waypoints**: `/way 45 60 Vendor`, `/way Duskwood 45 60`, or Ctrl-click the map. An arrow points the way with the true distance in yards, across zones; the spot is marked on the map and minimap, and where you died is marked for you. `/way help` lists the rest.
+* **Minimap**: Classic Overhaul's minimap: square map, zone and clock bar, coordinates, move and resize, addon button drawer, class icons for your group, and stacked quest pins thinned. Its switches are in Options.
 * **Minimap terrain**: The world is drawn from the game's own minimap pictures, sharp when zoomed in, with zone and sub-zone names. Untick it in Options for the painted map. Dungeons, raids, Ironforge and Undercity show their minimap floor plans; Shift and the wheel steps through floors. Blackrock Mountain shows one dungeon at a time, picked by button. Hold Alt and drag a dungeon picture to move it; Alt and right-click puts it back.
 
 Skulls mark bosses; point at one for its name and level. They can be turned off in Options. Summoned bosses with no fixed spot, and Gilneas City, have none.

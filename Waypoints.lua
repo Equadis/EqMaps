@@ -191,28 +191,9 @@ end
 -- Yards across the minimap at each zoom.
 local outdoor = {[0] = 466.67, 400, 333.33, 266.67, 200, 133.33}
 local indoor = {[0] = 300, 240, 180, 120, 80, 50}
-local dot, inside, nextProbe = nil, false, 0
+local dot
 
--- The client will not say whether you are indoors. Setting the zoom writes it
--- to whichever of its two settings is in use, which does say.
-local function Indoors(now)
-    if now < nextProbe or not (GetCVar and Minimap.SetZoom) then return inside end
-    nextProbe = now + 2
-    local ok, within, without = pcall(function()
-        return tonumber(GetCVar("minimapInsideZoom")), tonumber(GetCVar("minimapZoom"))
-    end)
-    local zoom = Minimap:GetZoom()
-    if not ok or not within or not zoom then return inside end
-    local probe = 0
-    while probe == zoom or probe == within or probe == without do probe = probe + 1 end
-    Minimap:SetZoom(probe)
-    local now_in, now_out = tonumber(GetCVar("minimapInsideZoom")), tonumber(GetCVar("minimapZoom"))
-    Minimap:SetZoom(zoom)
-    if now_in == probe then inside = true elseif now_out == probe then inside = false end
-    return inside
-end
-
-local function MiniDot(east, south, now)
+local function MiniDot(east, south)
     if not (Minimap and Minimap.GetZoom and Setting("wayMinimap") and east) then
         if dot then dot:Hide() end
         return
@@ -227,7 +208,7 @@ local function MiniDot(east, south, now)
         icon:SetTexture("Interface\\WorldMap\\WorldMapPartyIcon")
         icon:SetVertexColor(1, .82, 0)
     end
-    local across = (Indoors(now) and indoor or outdoor)[Minimap:GetZoom() or 0]
+    local across = (Map.Mini and Map.Mini.module:MinimapIndoors() and indoor or outdoor)[Minimap:GetZoom() or 0]
     local width = Minimap:GetWidth()
     if not across or not width or width <= 0 then dot:Hide() return end
     local x, y = east * width / across, -south * width / across
@@ -297,7 +278,7 @@ function Way.Update(now)
     local at = point and Player()
     local distance, east, south
     if at then distance, east, south = Way.Offset(point, at) end
-    MiniDot(east, south, now)
+    MiniDot(east, south)
 
     if not point or not at or not Setting("wayArrow") then
         if arrow then arrow:Hide() end
