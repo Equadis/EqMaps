@@ -182,9 +182,12 @@ local function RareLines(pin)
     if table.getn(rows) > 8 then GameTooltip:AddLine("and " .. (table.getn(rows) - 8) .. " more", 0.6, 0.6, 0.6) end
 end
 
--- Ctrl + Alt + click looks the name up in EqDB's item browser.
-local function SearchDb(name)
-    if name and name ~= "" and EqDB and EqDB.SearchFor then return EqDB.SearchFor(name) end
+-- Holding Ctrl + Alt over a pin opens EqDB on it: a rare opens on its own drop
+-- pool, anything else on a search for its name. No click.
+local function OpenDb(pin)
+    if not (EqDB and pin.title and pin.title ~= "") then return false end
+    if pin.rare and pin.id and EqDB.OpenLootFor then return EqDB.OpenLootFor(pin.id, pin.title) end
+    if EqDB.SearchFor then return EqDB.SearchFor(pin.title) end
     return false
 end
 
@@ -204,14 +207,21 @@ local function Pin(pool, index, size)
             if pin.sub and pin.sub ~= pin.title then GameTooltip:AddLine(pin.sub, 1, 1, 1) end
             if pin.rare then RareLines(pin) end
             if pin.title and pin.title ~= "" and EqDB and EqDB.SearchFor then
-                GameTooltip:AddLine("Ctrl + Alt + click: search the database", 0.5, 0.8, 1)
+                GameTooltip:AddLine("Hold Ctrl + Alt: open in the database", 0.5, 0.8, 1)
             end
             GameTooltip:Show()
+            pin.hover, pin.opened = true, false
         end)
-        pin:SetScript("OnClick", function()
-            if IsControlKeyDown() and IsAltKeyDown() then SearchDb(pin.title) end
+        pin:SetScript("OnUpdate", function()
+            if pin.hover and not pin.opened and IsControlKeyDown() and IsAltKeyDown() then
+                pin.opened = true
+                OpenDb(pin)
+            end
         end)
-        pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        pin:SetScript("OnLeave", function()
+            pin.hover = false
+            GameTooltip:Hide()
+        end)
         pool[index] = pin
     end
     pin:SetWidth(size)
