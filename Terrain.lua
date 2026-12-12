@@ -8,7 +8,8 @@ local TILE = 1600 / 3 -- yards along one terrain tile
 Map.sea = {0, 29 / 255, 40 / 255}
 
 function Map.Minimap()
-    return Map.terrain ~= nil and (not Map.Option or Map.Option("terrain"))
+    -- Only the minimap look exists now: the painted maps are no longer used.
+    return Map.terrain ~= nil
 end
 
 -- Minimap pictures stand in for the painted dungeon maps (Art\Mini).

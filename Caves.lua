@@ -29,10 +29,10 @@ end
 
 Map.CaveRects = Caves
 
--- Every cave appears at the same zoom, big or small: the width the Writhing
--- Deep (580 yards) would have sets it, 150 px to start and solid at 260.
+-- Every cave appears at the same zoom, big or small: 13 wheel notches below
+-- the top zoom, solid a notch and a half later.
 function Map.CaveAlpha(scale)
-    return Map.Clamp((580 * scale - 150) / 110, 0, 1)
+    return Map.FadeFrom(13, scale)
 end
 
 -- Ironforge and Undercity are under their mountains, so the minimap look
@@ -44,12 +44,18 @@ local function Cities()
     for _, row in ipairs(Map.miniCities or {}) do
         local world, base = Data.worlds[row[2]], native[row[2]]
         local x, y = Map.Project(world, (row[3] - base[1]) / base[3], (row[4] - base[2]) / base[4])
-        insert(cities, {token = "Mini\\" .. row[1], early = row[1] == "CavernsOfTime",
+        insert(cities, {city = true, token = "Mini\\" .. row[1], early = row[1] == "CavernsOfTime",
                         rect = {x = x, y = y, w = row[5] * world.w / base[3], h = row[6] * world.h / base[4]}})
     end
     return cities
 end
 Map.CityRects = Cities
+
+-- The underground cities fill the holes the game's tiles leave under their ruins,
+-- so they show from a zone-sized view.
+function Map.CityAlpha(scale)
+    return Map.FadeFrom(18, scale)
+end
 
 function Map.Caves(view, level, show)
     Map.caveShown = Map.CaveAlpha(view.scale) >= 0.5
@@ -59,7 +65,9 @@ function Map.Caves(view, level, show)
         if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
            and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
             -- the Caverns of Time lead to a raid: they show when dungeons do
-            local alpha = (cave.early and Map.DungeonAlpha or Map.CaveAlpha)(view.scale)
+            -- the inside of Blackrock Mountain shows with its portals
+            local alpha = (cave.early and Map.DungeonAlpha or cave.token == "Cave249" and Map.EntranceAlpha
+                          or cave.city and Map.CityAlpha or Map.CaveAlpha)(view.scale)
             if alpha > 0 then
                 if not cave.tiles then cave.tiles = Map.Page(rect, cave.token, level) end
                 show(cave.tiles, alpha)

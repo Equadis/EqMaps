@@ -1,6 +1,8 @@
-# OpenMap-Octo
+# EqMaps
 
 A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
+
+(Formerly OpenMap-Octo. Saved variables keep their `OpenMapOcto*` names, so settings carry over once `EqUI\migrate_settings.py` has copied `OpenMap-Octo.lua` to `EqMaps.lua`.)
 
 ![Both continents on one map, and zone detail](docs/preview.png)
 
@@ -43,12 +45,12 @@ Skulls mark bosses; point at one for its name and level. They can be turned off 
 
 **With EqUpdater**
 
-1. EqUpdater > Add git addon > paste `https://github.com/Equadis/OpenMap-Octo` > Add > Done.
+1. EqUpdater > Add git addon > paste `https://github.com/Equadis/EqMaps` > Add > Done.
 
 **By hand**
 
 1. Open your `Interface\AddOns` folder.
-2. Save the zip there and extract it. Done. The folder can stay named `OpenMap-Octo-main`.
+2. Save the zip there and extract it. Done. The folder can stay named `EqMaps-main`.
 
 Restart the game after installing or updating, because new art needs a full restart.
 

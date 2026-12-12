@@ -127,6 +127,8 @@ local function Zone(area, mayBuild)
     local list = cache[area.id]
     if list then return list end
     local prepared = QuestieOcto.PreparedMap
+    -- Questie-Octo can be only part loaded for a while at login.
+    if not (prepared and prepared.Get and QuestieOcto.Nodes and QuestieOcto.MinimapSettings) then return nil, false end
     local plan = prepared:Get(area.id)
     if not plan then
         local byMap = QuestieOcto.Nodes.byMap
@@ -199,13 +201,26 @@ end
 -- Pins follow their items from frame to frame, so zooming only moves them.
 local picked, stamp, taken = {}, 0, {}
 
+-- Interiors whose ground lies over the outdoor map: Questie keeps their quests
+-- under the interior's own area (Zul'Farrak 1176; 978 is the outdoor subzone), on the same page as Dungeons.lua draws.
+Map.instanceAreas = {
+    {id = 1176, name = "Zul'Farrak", world = 1, x = 2108, y = 5948, w = 1383, h = 923},
+}
+
+-- Quest givers, turn-ins and objectives come from Questie-Octo's data and are
+-- drawn here, as on its own map.
+local drawQuests = true
+
 function Map.DrawQuestie(toScreen, view)
     if not QuestieOcto then return end
     stamp = stamp + 1
     local used = 0
-    if Shown() then
+    if drawQuests and Shown() then
         local visible, builds = {}, 2
-        for _, area in pairs(Data.zones) do
+        local every = {}
+        for _, area in pairs(Data.zones) do insert(every, area) end
+        for _, area in ipairs(Map.instanceAreas) do insert(every, area) end
+        for _, area in ipairs(every) do
             local x, y = toScreen(area.x, area.y)
             local w, h = area.w * view.scale, area.h * view.scale
             if x < view.w and y < view.h and x + w > 0 and y + h > 0 then
@@ -287,43 +302,63 @@ function Map.ResetIcons()
     end
 end
 
-if not (QuestieOcto and QuestieOcto.RegisterMessage and OpenMapOctoFrame) then return end
-
-local watcher = {}
-function watcher:Prepared(mapID)
-    cache[tonumber(mapID) or 0] = nil
-    dirty = true
-end
-function watcher:Changed()
+--[[ Questie-Octo may finish loading after this file (or build its database
+     well after login), so the hookup is retried until it is there instead of
+     being given up on once at load. ]]--
+local hooked = false
+local function Hook()
+    if hooked then return true end
+    if not (QuestieOcto and QuestieOcto.RegisterMessage and OpenMapOctoFrame) then return false end
+    hooked = true
     cache, dirty = {}, true
-end
-QuestieOcto:RegisterMessage("PREPARED_MAP_READY", watcher, "Prepared")
-QuestieOcto:RegisterMessage("NODES_CHANGED", watcher, "Changed")
 
-local function Label()
-    button:SetText(Shown() and "Icons: on" or "Icons: off")
-end
-
-button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
-button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -182, -35)
-button:SetWidth(84)
-button:SetHeight(24)
-button:SetScript("OnShow", function() Label() end)
-button:SetScript("OnClick", function()
-    OpenMapOctoIcons = {hidden = Shown()}
-    Label()
-    Map.Redraw()
-end)
-Label()
-
-local ticker = CreateFrame("Frame", nil, OpenMapOctoFrame)
-local wait = 0
-ticker:SetScript("OnUpdate", function()
-    wait = wait + (arg1 or 0)
-    if wait < 0.5 then return end
-    wait = 0
-    if dirty then
-        dirty = false
-        Map.Redraw()
+    local watcher = {}
+    function watcher:Prepared(mapID)
+        cache[tonumber(mapID) or 0] = nil
+        dirty = true
     end
-end)
+    function watcher:Changed()
+        cache, dirty = {}, true
+    end
+    QuestieOcto:RegisterMessage("PREPARED_MAP_READY", watcher, "Prepared")
+    QuestieOcto:RegisterMessage("NODES_CHANGED", watcher, "Changed")
+
+    local function Label()
+        button:SetText(Shown() and "Icons: on" or "Icons: off")
+    end
+
+    button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
+    button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -182, -35)
+    button:SetWidth(84)
+    button:SetHeight(24)
+    button:SetScript("OnShow", function() Label() end)
+    button:SetScript("OnClick", function()
+        OpenMapOctoIcons = {hidden = Shown()}
+        Label()
+        Map.Redraw()
+    end)
+    Label()
+
+    local ticker = CreateFrame("Frame", nil, OpenMapOctoFrame)
+    local wait = 0
+    ticker:SetScript("OnUpdate", function()
+        wait = wait + (arg1 or 0)
+        if wait < 0.5 then return end
+        wait = 0
+        if dirty then
+            dirty = false
+            Map.Redraw()
+        end
+    end)
+    return true
+end
+
+if not Hook() then
+    local poll, waited = CreateFrame("Frame"), 0
+    poll:SetScript("OnUpdate", function()
+        waited = waited + (arg1 or 0)
+        if waited < 0.5 then return end
+        waited = 0
+        if Hook() then poll:SetScript("OnUpdate", nil) end
+    end)
+end

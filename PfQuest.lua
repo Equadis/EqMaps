@@ -157,6 +157,8 @@ watcher:SetScript("OnUpdate", function()
     if not wrapped then
         if pfMap and pfMap.UpdateNodes then
             wrapped = true
+            -- pfQuest may have built its nodes before this hook existed: draw once now.
+            dirty = true
             local original = pfMap.UpdateNodes
             pfMap.UpdateNodes = function(self, a, b)
                 dirty = true

@@ -2,7 +2,7 @@ local Map, Data = OpenMapOcto, OpenMapOctoData
 if not (GetMapInfo and GetCurrentMapContinent and GetCurrentMapZone and SetMapToCurrentZone
         and SetMapZoom and GetPlayerMapPosition) then
     function Map.Toggle()
-        DEFAULT_CHAT_FRAME:AddMessage("OpenMap-Octo requires the legacy OctoWoW client.")
+        DEFAULT_CHAT_FRAME:AddMessage("EqMaps requires the legacy OctoWoW client.")
     end
     SLASH_OPENMAPOCTO1, SLASH_OPENMAPOCTO2 = "/openmapocto", "/omo"
     SlashCmdList.OPENMAPOCTO = Map.Toggle
@@ -33,8 +33,13 @@ sort(zones, function(a, b)
 end)
 local whole = {x = bounds.left, y = bounds.top, w = bounds.right - bounds.left, h = bounds.bottom - bounds.top}
 local maxScale = 40
+-- One wheel notch is this much. Dungeons and caves fade in a set number of
+-- notches below zoomTop, the zoom where a 500-yard area fills the map. Small
+-- places (entrances) need the full 40 to show, so that stays the hard limit.
+Map.maxScale, Map.notch, Map.zoomTop = maxScale, 1.28, maxScale
+function Map.NotchesFromMax(n) return Map.zoomTop / Map.notch ^ n end
 
-BINDING_HEADER_OPENMAPOCTO = "OpenMap-Octo"
+BINDING_HEADER_OPENMAPOCTO = "EqMaps"
 BINDING_NAME_OPENMAPOCTO_TOGGLE = "Toggle continuous map"
 
 local frame = CreateFrame("Frame", "OpenMapOctoFrame", UIParent)
@@ -122,7 +127,7 @@ end
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 title:SetPoint("TOP", frame, "TOP", 0, -5)
-title:SetText("OpenMap-Octo")
+title:SetText("EqMaps")
 
 local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 17, 9)
@@ -438,6 +443,82 @@ local function PlaceName(index, name, x, y, rank)
     return true
 end
 
+-- The seas, named where their names stand in the zones' own data: one label for
+-- each sea, at the middle of those spots, shown on the far views where the zone
+-- names do not carry them.
+local seaPool, seaList = {}, nil
+function Map.SeaLabels()
+    if seaList then return seaList end
+    local spots = {}
+    for _, area in pairs(Data.zones) do
+        for _, entry in ipairs(Map.Places and Map.Places(area) or {}) do
+            local name = entry[1]
+            if entry[4] == 3 and string.find(name, "Sea", 1, true) and name ~= "The Sea of Cinders" then
+                local wx, wy = Map.Project(area, entry[2] / Map.artWidth, entry[3] / Map.artHeight)
+                -- The Great Sea lies between the continents: one name for both coasts.
+                local key = name == "The Great Sea" and name or name .. area.world
+                spots[key] = spots[key] or {name = name}
+                insert(spots[key], {x = wx, y = wy})
+            end
+        end
+    end
+    seaList = {}
+    for key, list in pairs(spots) do
+        local sx, sy = 0, 0
+        for _, spot in ipairs(list) do sx, sy = sx + spot.x, sy + spot.y end
+        local at
+        if key == "The Great Sea" then
+            at = {x = sx / len(list), y = sy / len(list)}
+        else
+            -- Spread along a coast, so the mean may be on land: take the spot nearest the middle.
+            local ys = {}
+            for i, spot in ipairs(list) do ys[i] = spot.y end
+            sort(ys)
+            local mid = ys[math.floor((len(ys) + 1) / 2)]
+            for _, spot in ipairs(list) do
+                if not at or abs(spot.y - mid) < abs(at.y - mid) then at = spot end
+            end
+        end
+        -- The spots lie on the coast; the name goes out over the water.
+        local out = ({["The Veiled Sea"] = -4500, ["The Forbidding Sea"] = 4000})[list.name] or 0
+        insert(seaList, {name = list.name, x = at.x + out, y = at.y})
+    end
+    sort(seaList, function(a, b) return a.name < b.name end)
+    return seaList
+end
+
+local function SeaNames(minimap)
+    local used = 0
+    if minimap and view.scale < Map.placeFrom[3] then
+        for _, sea in ipairs(Map.SeaLabels()) do
+            local x, y = WorldToScreen(sea.x, sea.y)
+            if x > 0 and y > 0 and x < view.w and y < view.h then
+                local label = seaPool[used + 1]
+                if not label then
+                    label = top:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+                    label:SetTextColor(0.62, 0.8, 0.96)
+                    label:SetShadowColor(0, 0, 0, 1)
+                    label:SetShadowOffset(1, -1)
+                    seaPool[used + 1] = label
+                end
+                Sized(label, 20)
+                if label.shownName ~= sea.name then
+                    label.shownName = sea.name
+                    label:SetText(sea.name)
+                    label.half = label:GetStringWidth() / 2 + 4
+                end
+                if Claim(x, y, y, label.half, 10) then
+                    label:ClearAllPoints()
+                    label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+                    label:Show()
+                    used = used + 1
+                end
+            end
+        end
+    end
+    for i = used + 1, len(seaPool) do seaPool[i]:Hide() end
+end
+
 local function PlaceNames(minimap)
     local used = 0
     -- The biggest are placed first, so they keep their room.
@@ -571,27 +652,12 @@ end
 local function ShowTerrain(list, alpha) AddTiles(list, alpha, detailLimit) end
 
 local function Gather()
-    local minimap = Map.Minimap and Map.Minimap()
-    if paper.minimap ~= minimap then
-        paper.minimap = minimap
-        if minimap then
-            paper:SetTexture(Map.sea[1], Map.sea[2], Map.sea[3], 1)
-        else
-            paper:SetTexture(0.31, 0.24, 0.15, 1)
-        end
+    local minimap = true
+    if not paper.minimap then
+        paper.minimap = true
+        paper:SetTexture(Map.sea[1], Map.sea[2], Map.sea[3], 1)
     end
-    if minimap then
-        Map.Terrain(view, ShowTerrain)
-    else
-        for _, sheet in ipairs(built.continents) do
-            for _, tile in ipairs(sheet.tiles) do tile.always = true end
-            AddTiles(sheet.tiles, 1, detailLimit)
-        end
-        for _, sheet in ipairs(built.patches) do
-            local alpha = Map.ZoneAlpha(view.scale)
-            if alpha > 0 then AddTiles(sheet.tiles, alpha, detailLimit) end
-        end
-    end
+    Map.Terrain(view, ShowTerrain)
     Interior()
 
     placedCount, visibleCount = 0, 0
@@ -602,21 +668,17 @@ local function Gather()
         if x + w > 0 and y + h > 0 and x < view.w and y < view.h then
             local alpha = Map.ZoneAlpha(view.scale)
             -- A city's art waits until it is wide enough to read.
-            if len(area.overlays) == 0 then alpha = min(alpha, Map.DetailAlpha(w, false)) end
+            if area.city then alpha = min(alpha, Map.DetailAlpha(w, false)) end
             if alpha > 0.02 then
                 local dx, dy = x + w / 2 - view.w / 2, y + h / 2 - view.h / 2
                 visibleCount = visibleCount + 1
                 local entry = visible[visibleCount]
                 if not entry then entry = {} visible[visibleCount] = entry end
                 entry.area, entry.alpha, entry.distance = area, alpha, dx * dx + dy * dy
-                -- Painted place names stay above the art that overlaps them.
-                local texts = not minimap and Map.AreaTexts(area, built.highest - 2)
-                if texts then
-                    for _, list in ipairs(texts) do AddTiles(list, alpha, detailLimit) end
-                end
             end
             if not (Map.Covered and Map.Covered(area.x + area.w / 2, area.y + area.h / 2))
                and not (Map.CaveCovers and Map.CaveCovers(area.x + area.w / 2, area.y + area.h / 2))
+               and not (minimap and area.painted)
                and w > 58 and nextLabel <= maxLabels
                and PlaceLabel(nextLabel, area, x + w / 2, y + h / 2) then
                 nextLabel = nextLabel + 1
@@ -631,20 +693,14 @@ local function Gather()
     sort(visible, Nearest)
     omitted = 0
     for _, region in ipairs(visible) do
-        local complete = true
-        local shade = region.alpha
-        if region.area == Map.dimmed then shade = shade * Map.dim end
-        if not minimap then
-            for _, sheet in ipairs(region.area.sheets) do
-                complete = AddTiles(sheet.tiles, shade, detailLimit) and complete
-            end
-        end
-        if not complete then omitted = omitted + 1 end
     end
     PlaceNames(minimap)
+    SeaNames(minimap)
 end
 
 local function Draw(budget)
+    -- nothing to draw before the first view is set (the map has not been opened)
+    if not view then return end
     local started = Profile()
     paint.frame, paint.count = paint.frame + 1, 0
     Gather()
@@ -700,6 +756,13 @@ local function Restore(saved, id)
 end
 
 -- Moves the map so the zone fills the view, centred on the point.
+-- Moves the view without changing the zoom.
+function Map.PanTo(x, y)
+    SetView(x, y, view.scale)
+    Draw()
+    Save()
+end
+
 function Map.GoTo(x, y, area)
     SetView(x, y, Map.Fit(area, view.w, view.h))
     Draw()
@@ -731,7 +794,7 @@ local function ToggleDefault()
         passing = true
         local ok, message = pcall(replacedToggle)
         passing = false
-        if not ok then DEFAULT_CHAT_FRAME:AddMessage("OpenMap-Octo: " .. tostring(message)) end
+        if not ok then DEFAULT_CHAT_FRAME:AddMessage("EqMaps: " .. tostring(message)) end
     elseif WorldMapFrame:IsShown() then
         HideUIPanel(WorldMapFrame)
     else
@@ -870,6 +933,9 @@ function Map.Toggle()
     if player then
         local near = Map.Fit(Data.worlds[player.world], view.w, view.h) * 5
         SetView(player.x, player.y, max(view.scale, near))
+        -- A dungeon with a known position still opens fitted to the dungeon.
+        local _, _, fit = Map.InstanceView and Map.InstanceView(view.w, view.h)
+        if fit then SetView(player.x, player.y, fit) end
     elseif Map.InstanceView then
         -- In a dungeon or raid there is no position: open on the dungeon.
         local x, y, scale = Map.InstanceView(view.w, view.h)
@@ -916,7 +982,7 @@ SlashCmdList.OPENMAPOCTO = function(message)
         local pooled = 0
         for _, pool in pairs(layers) do pooled = pooled + pool.total end
         DEFAULT_CHAT_FRAME:AddMessage(string.format(
-            "OpenMap-Octo: %d visible tiles (%d peak), %d pooled texture objects, %d labels, %d regions using background only, %.1f ms max Lua draw",
+            "EqMaps: %d visible tiles (%d peak), %d pooled texture objects, %d labels, %d regions using background only, %.1f ms max Lua draw",
             displayed, peakVisible, pooled, len(labelPool), omitted, peakRenderTime))
     else
         Map.Toggle()

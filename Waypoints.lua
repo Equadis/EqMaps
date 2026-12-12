@@ -519,7 +519,8 @@ SlashCmdList.OPENMAPOCTOWAY = Way.Command
 -- Waypoints set with Equadis' Classic Overhaul come across once.
 function Way.Import()
     local store = Store()
-    local old = type(EquadisClassicOverhaulDB) == "table" and EquadisClassicOverhaulDB.waypoints
+    local legacy = (type(EqUIDB) == "table" and EqUIDB) or (type(EquadisClassicOverhaulDB) == "table" and EquadisClassicOverhaulDB) or nil
+    local old = legacy and legacy.waypoints
     if store.imported or type(old) ~= "table" then return 0 end
     store.imported = true
     local count = 0

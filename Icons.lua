@@ -11,13 +11,13 @@ local ART = "Interface\\AddOns\\Questie-Octo\\UI\\Icons\\"
 local quests = {
     {"available", "Quest givers", true},
     {"turnin", "Quest turn-ins", true},
+    {"itemStart", "Item-started quests", true},
     {"objective", "Quest objectives", true},
-    {"itemStart", "Quests from items", true},
     {"landmarks", "Guard directions", true},
 }
 local places = {
     {"classTrainer", "Class trainers", true, "Interface\\GossipFrame\\TrainerGossipIcon"},
-    {"profTrainer", "Profession trainers", true, "Interface\\Icons\\Trade_BlackSmithing"},
+    {"profTrainer", "Profession trainers", true, "Interface\\GossipFrame\\TrainerGossipIcon"},
     {"vendor", "Vendors", false, ART .. "vendor", "vendor"},
     {"repair", "Repairs", true, ART .. "repair", "repair"},
     {"innkeeper", "Innkeepers", true, ART .. "innkeeper", "innkeeper"},
@@ -39,9 +39,28 @@ for _, list in ipairs({quests, places}) do
     for _, kind in ipairs(list) do usual[kind[1]] = kind[3] end
 end
 
+-- Until a switch is touched, a kind follows the Questie setting it used to.
+local questieKey = {
+    auctioneer = "showMapAuctioneer", banker = "showMapBanker", flightMaster = "showMapFlightMaster",
+    mailbox = "showMapMailbox", battlemaster = "showMapBattlemaster", innkeeper = "showMapInnkeeper",
+    repair = "showMapRepair", spiritHealer = "showMapSpiritHealer", stableMaster = "showMapStableMaster",
+    vendor = "showMapVendor", rareMob = "showMapRareMonsters",
+}
+
+local function Usual(key)
+    local name = questieKey[key]
+    local settings = QuestieOcto and QuestieOcto.MinimapSettings
+    if name and settings and settings.Get then
+        local value = settings:Get(name)
+        if value ~= nil then return value and true or false end
+    end
+    return usual[key] and true or false
+end
+
 function Map.IconOn(key)
-    local set = type(OpenMapOctoOptions) == "table" and OpenMapOctoOptions["icon_" .. key]
-    if type(OpenMapOctoOptions) ~= "table" or set == nil then return usual[key] and true or false end
+    local set = nil
+    if type(OpenMapOctoOptions) == "table" then set = OpenMapOctoOptions["icon_" .. key] end
+    if set == nil then return Usual(key) end
     return set and true or false
 end
 
@@ -69,7 +88,8 @@ local function Add(out, areas, db, object, id, label, sub)
             local x, y = Map.Project(area, at[1] / 100, at[2] / 100)
             local list = out[at[3]]
             if not list then list = {} out[at[3]] = list end
-            insert(list, {x = x, y = y, name = name or label, sub = sub})
+            insert(list, {x = x, y = y, name = name or label, sub = sub, id = not object and id or nil,
+                           respawn = tonumber(at[4])})
         end
     end
 end
@@ -118,6 +138,56 @@ Map.IconPlaces = Places
 local detailAt, maxPins, spacing = 500, 400, 13
 local pins, marks, taken, stamp = {}, {}, {}, 0
 
+-- Time as a player says it: 5 min, 2 h 30 min, 3 days.
+local function Span(seconds)
+    if seconds >= 172800 then return math.floor(seconds / 86400 + 0.5) .. " days" end
+    if seconds >= 3600 then
+        local h, m = math.floor(seconds / 3600), math.floor((seconds - math.floor(seconds / 3600) * 3600) / 60 + 0.5)
+        return m > 0 and h .. " h " .. m .. " min" or h .. " h"
+    end
+    if seconds >= 60 then return math.floor(seconds / 60 + 0.5) .. " min" end
+    return seconds .. " s"
+end
+
+-- A rare's tooltip: level, respawn and its best drops, from Questie's database and ECO's loot table.
+local function RareLines(pin)
+    local db = QuestieOcto and QuestieOcto.DatabaseAPI
+    if not (pin.id and db) then return end
+    local level = db.GetCreatureLevel and db:GetCreatureLevel(pin.id)
+    if level then GameTooltip:AddLine("Level " .. tostring(level), 1, 1, 1) end
+    if pin.respawn and pin.respawn > 0 then
+        GameTooltip:AddDoubleLine("Respawn", Span(pin.respawn), 0.7, 0.7, 0.7, 1, 1, 1)
+    end
+    --[[ Drops come from EqDB's public API and nothing else; without EqDB the
+         tooltip simply has no drop list. ]]--
+    if not (EqDB and EqDB.LootForUnit) then return end
+    local source = EqDB.LootForUnit(pin.id, pin.title)
+    local rows = {}
+    for _, row in ipairs(source and source.items or {}) do
+        if row.id and not (EqDB.IsRetiredDrop and EqDB.IsRetiredDrop(row.id)) then
+            insert(rows, {row.id, tonumber(row.chance) or 0})
+        end
+    end
+    table.sort(rows, function(a, b)
+        if a[2] ~= b[2] then return a[2] > b[2] end
+        return a[1] < b[1]
+    end)
+    if table.getn(rows) > 0 then GameTooltip:AddLine("Drops", 1, .82, 0) end
+    for i = 1, math.min(table.getn(rows), 8) do
+        local name, _, quality = EqDB.ItemInfo(rows[i][1])
+        local r, g, b = 1, 1, 1
+        if quality and GetItemQualityColor then r, g, b = GetItemQualityColor(quality) end
+        GameTooltip:AddDoubleLine(name or ("Item " .. rows[i][1]), rows[i][2] .. "%", r, g, b, 0.8, 0.8, 0.8)
+    end
+    if table.getn(rows) > 8 then GameTooltip:AddLine("and " .. (table.getn(rows) - 8) .. " more", 0.6, 0.6, 0.6) end
+end
+
+-- Ctrl + Alt + click looks the name up in EqDB's item browser.
+local function SearchDb(name)
+    if name and name ~= "" and EqDB and EqDB.SearchFor then return EqDB.SearchFor(name) end
+    return false
+end
+
 local function Pin(pool, index, size)
     local pin = pool[index]
     if not pin then
@@ -132,7 +202,14 @@ local function Pin(pool, index, size)
             GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
             GameTooltip:SetText(pin.title or "", 1, .82, 0)
             if pin.sub and pin.sub ~= pin.title then GameTooltip:AddLine(pin.sub, 1, 1, 1) end
+            if pin.rare then RareLines(pin) end
+            if pin.title and pin.title ~= "" and EqDB and EqDB.SearchFor then
+                GameTooltip:AddLine("Ctrl + Alt + click: search the database", 0.5, 0.8, 1)
+            end
             GameTooltip:Show()
+        end)
+        pin:SetScript("OnClick", function()
+            if IsControlKeyDown() and IsAltKeyDown() then SearchDb(pin.title) end
         end)
         pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
         pool[index] = pin
@@ -159,6 +236,8 @@ local function Services(toScreen, view)
         end
         for _, kind in ipairs(places) do
             local found = Map.IconOn(kind[1]) and Places(kind)
+            -- Two of one kind this close are the same thing listed twice.
+            local near = {}
             if found then
                 for _, id in ipairs(visible) do
                     for _, place in ipairs(found[id] or {}) do
@@ -166,8 +245,13 @@ local function Services(toScreen, view)
                         if used < maxPins and x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8
                            and not (Map.Covered and Map.Covered(place.x, place.y)) then
                             local cell = floor(x / spacing) * 10000 + floor(y / spacing)
-                            if taken[cell] ~= stamp then
+                            local twin = false
+                            for _, other in ipairs(near) do
+                                if math.abs(other[1] - x) < 40 and math.abs(other[2] - y) < 40 then twin = true break end
+                            end
+                            if taken[cell] ~= stamp and not twin then
                                 taken[cell] = stamp
+                                insert(near, {x, y})
                                 used = used + 1
                                 local pin = Pin(pins, used, 15)
                                 if pin.art ~= kind[4] then
@@ -175,6 +259,7 @@ local function Services(toScreen, view)
                                     pin.texture:SetTexture(kind[4])
                                 end
                                 pin.title, pin.sub = place.name, place.sub
+                                pin.rare, pin.id, pin.respawn = kind[1] == "rareMob", place.id, place.respawn
                                 pin:SetFrameLevel(Map.top:GetFrameLevel() + 1)
                                 pin:ClearAllPoints()
                                 pin:SetPoint("CENTER", Map.canvas, "TOPLEFT", x, -y)
@@ -208,6 +293,22 @@ local function Landmarks(toScreen, view)
                 pin:SetPoint("CENTER", Map.canvas, "TOPLEFT", x, -y)
                 pin:Show()
             end
+        end
+    end
+    -- a ghost's body, always shown
+    local body = not Hidden() and Map.ReadCorpse and Map.ReadCorpse()
+    if body then
+        local x, y = toScreen(body.x, body.y)
+        if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
+            used = used + 1
+            local pin = Pin(marks, used, 22)
+            pin.texture:SetTexture("Interface\\AddOns\\EqMaps\\Art\\Grave")
+            pin.texture:SetTexCoord(0, 1, 0, 1)
+            pin.title, pin.sub = body.name, body.description
+            pin:SetFrameLevel(Map.top:GetFrameLevel() + 9)
+            pin:ClearAllPoints()
+            pin:SetPoint("CENTER", Map.canvas, "TOPLEFT", x, -y)
+            pin:Show()
         end
     end
     for i = used + 1, len(marks) do marks[i]:Hide() end
@@ -270,3 +371,25 @@ button:SetText("Types")
 button:SetScript("OnClick", function()
     if panel:IsShown() then panel:Hide() else panel:Show() end
 end)
+
+--[[ The townsfolk, rares and gathering spots come from Questie-Octo's database,
+     which is built some time after login. Until it says it is ready `Places`
+     answers nothing, and nothing would ask again: the icons stayed missing
+     until the map was nudged. Poll for readiness and redraw once. ]]--
+do
+    local poll, waited, tries = CreateFrame("Frame"), 0, 0
+    poll:SetScript("OnUpdate", function()
+        waited = waited + (arg1 or 0)
+        if waited < 0.5 then return end
+        waited = 0
+        tries = tries + 1
+        local db = QuestieOcto and QuestieOcto.DatabaseAPI
+        if db and db.ready then
+            poll:SetScript("OnUpdate", nil)
+            if Map.ResetIcons then Map.ResetIcons() end
+            if Map.Redraw and OpenMapOctoFrame and OpenMapOctoFrame:IsShown() then Map.Redraw() end
+        elseif tries > 600 then
+            poll:SetScript("OnUpdate", nil)
+        end
+    end)
+end

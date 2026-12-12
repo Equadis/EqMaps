@@ -109,7 +109,7 @@ OpenMapOcto.bosses = {
         {"Keeper Ranathos", 432, 290, "35"},
         {"Master Raxxieth", 606, 589, "38"},
     },
-    DireMaul = {
+    DireMaulNorth = {
         {"Captain Kromcrush", 275, 175, "61"},
         {"Cho'Rush the Observer", 272, 64, "60"},
         {"Guard Fengus", 348, 305, "59"},

@@ -31,7 +31,11 @@ end
 function Map.ReadPlayer()
     if IsInInstance then
         local inside = IsInInstance()
-        if inside == true or inside == 1 then return nil, "Instance position is unavailable" end
+        if inside == true or inside == 1 then
+            local spot = Map.InstancePlayer and Map.InstancePlayer()
+            if spot then return spot end
+            return nil, "Instance position is unavailable"
+        end
     end
     if WorldMapFrame and WorldMapFrame:IsShown() then return nil, "Default map is open" end
     local continent, zone = GetCurrentMapContinent(), GetCurrentMapZone()
@@ -69,6 +73,11 @@ function Map.UnitOffset(unit)
     if WorldMapFrame and WorldMapFrame:IsShown() then return nil end
     local token = CurrentToken()
     local area = token and token == playerKey and Data.zones[token]
+    local inside = IsInInstance and IsInInstance()
+    if inside == true or inside == 1 then
+        -- The selected zone is the one outside; map positions here are the interior's.
+        area = Map.InstanceArea and Map.InstanceArea()
+    end
     if not area then return nil end
     local pu, pv = GetPlayerMapPosition("player")
     local u, v = GetPlayerMapPosition(unit)
@@ -100,6 +109,20 @@ function Map.ReadLandmarks()
     return found
 end
 
+-- Where the player's body lies, on the zone they are in. Only while a ghost.
+function Map.ReadCorpse()
+    if not (GetCorpseMapPosition and UnitIsGhost and UnitIsGhost("player")) then return nil end
+    if WorldMapFrame and WorldMapFrame:IsShown() then return nil end
+    Map.ReadPlayer()
+    local token = CurrentToken()
+    local area = token and token == playerKey and Data.zones[token]
+    if not area then return nil end
+    local u, v = GetCorpseMapPosition()
+    if not Map.IsPosition(u, v) then return nil end
+    local x, y = Map.Project(area, u, v)
+    return {x = x, y = y, name = "Your corpse", description = ""}
+end
+
 -- Party and raid positions are given as fractions of whichever map is selected.
 local nextWide, far = 0, {}
 
@@ -120,6 +143,8 @@ local function Units()
 end
 
 local function SelectedArea()
+    local inside = IsInInstance and IsInInstance()
+    if inside == true or inside == 1 then return Map.InstanceArea and Map.InstanceArea() end
     local continent, zone = GetCurrentMapContinent(), GetCurrentMapZone()
     if zone and zone > 0 then
         local token = CurrentToken()
@@ -182,7 +207,7 @@ function Map.ReadGroup()
             end
         end
     end
-    if table.getn(missing) > 0 then
+    if table.getn(missing) > 0 and not (Map.InstanceArea and Map.InstanceArea()) then
         if GetTime() >= nextWide then
             nextWide = GetTime() + 1
             Search(missing)

@@ -96,7 +96,6 @@ OpenMapOctoCaves = {
     {"Cave093", 0, -1552.6, 7416.0, 76.5, 70.5}, -- Northwind
     {"Cave094", 0, 3013.9, 7610.6, 77.0, 70.5}, -- Burning Steppes
     {"Cave095", 0, -1444.2, 7639.6, 96.0, 99.0}, -- Northwind
-    {"Cave096", 0, 1207.7, 7644.3, 95.0, 98.5}, -- Blackrock Mountain
     {"Cave097", 0, 2474.7, 7764.3, 273.6, 256.0}, -- Burning Steppes
     {"Cave099", 0, -89.0, 7960.3, 297.8, 221.0}, -- Northwind
     {"Cave100", 0, 2798.8, 8246.9, 172.5, 228.5}, -- Burning Steppes
@@ -245,4 +244,6 @@ OpenMapOctoCaves = {
     {"Cave245", 1, 6527.5, 8581.0, 74.0, 73.5}, -- Tel'Abim
     {"Cave246", 1, 3866.5, 8927.1, 411.5, 551.4}, -- Tanaris
     {"Cave247", 1, -2248.4, 10461.9, 237.5, 298.0}, -- Gates of Ahn'Qiraj
+    {"Cave249", 0, 830.9, 7028.6, 584.0, 774.5}, -- Blackrock Mountain, the inside (shows with the entrance)
+    {"Cave248", 1, 2275.0, 6217.4, 182.2, 179.6}, -- Zul'Farrak, Zel'jeb's cave (from the default map's painted page)
 }

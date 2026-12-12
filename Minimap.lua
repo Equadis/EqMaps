@@ -312,7 +312,7 @@ function M:MinimapBorderFrame()
     local map = getglobal("Minimap")
     if not map or not CreateFrame then return nil end
 
-    local frame = CreateFrame("Frame", "EquadisClassicOverhaulMinimapBorder", map)
+    local frame = CreateFrame("Frame", "EqMapsMinimapBorder", map)
 
     if frame.SetFrameStrata then frame:SetFrameStrata("BACKGROUND") end
     if frame.SetFrameLevel then frame:SetFrameLevel(1) end
@@ -569,7 +569,7 @@ function M:MinimapGrips()
         local corner = MINIMAP_CORNERS[i]
 
         local grip = CreateFrame("Button",
-                "EquadisClassicOverhaulMinimapGrip" .. i, UIParent)
+                "EqMapsMinimapGrip" .. i, UIParent)
 
         grip:SetWidth(16)
         grip:SetHeight(16)
@@ -773,7 +773,7 @@ function M:MinimapTray()
     local map = getglobal("Minimap")
     if not map then return nil end
 
-    local tray = CreateFrame("Frame", "EquadisClassicOverhaulMinimapTray", UIParent)
+    local tray = CreateFrame("Frame", "EqMapsMinimapTray", UIParent)
     tray:SetWidth(10)
     tray:SetHeight(10)
     tray:SetPoint("TOPRIGHT", map, "BOTTOMRIGHT", 0, -6)
@@ -781,7 +781,7 @@ function M:MinimapTray()
     if tray.SetClampedToScreen then tray:SetClampedToScreen(true) end
     tray:Hide()
 
-    local toggle = CreateFrame("Button", "EquadisClassicOverhaulMinimapToggle", map)
+    local toggle = CreateFrame("Button", "EqMapsMinimapToggle", map)
     toggle:SetWidth(16)
     toggle:SetHeight(16)
     toggle:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", 2, -2)
@@ -824,7 +824,7 @@ function M:IsMinimapLauncher(child)
 
     local name = child:GetName()
     if not name or CLIENT_MINIMAP[name]
-            or string.find(name, "EquadisClassicOverhaul", 1, true) then
+            or string.find(name, "EqMapsMinimap", 1, true) or string.find(name, "EqUI", 1, true) then
         return false
     end
 
@@ -1253,7 +1253,7 @@ function M:MinimapHeader()
         holder:StopMovingOrSizing()
         holder.justDragged = true
 
-        EquadisClassicOverhaul.modules.map:StoreMinimapHeader()
+        M:StoreMinimapHeader()
     end
 
     holder:SetScript("OnDragStart", grab)
@@ -1546,7 +1546,7 @@ function M:MinimapCoordFrame()
         frame.dragging = nil
         frame:StopMovingOrSizing()
 
-        EquadisClassicOverhaul.modules.map:StoreMinimapCoords()
+        M:StoreMinimapCoords()
     end)
 
     frame.text = OB.NewText(frame, "OVERLAY", "GameFontNormalSmall")
@@ -2194,7 +2194,7 @@ Map.Mini = Mini
 -- Settings come over from Classic Overhaul once.
 function Mini.Import()
     local config = M:Config()
-    local eco = EquadisClassicOverhaul
+    local eco = EqUI or EquadisClassicOverhaul
     local old = eco and eco.profile and eco.profile.modules and eco.profile.modules.map
     if config.imported or not old then return end
     config.imported = true
