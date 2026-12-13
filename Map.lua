@@ -482,6 +482,7 @@ end
 
 -- Area names, smaller, kept clear of the zone names and each other. Sizes run
 -- from 0 (a room) to 3 (a wide stretch of land).
+Map.placeTint = {[0] = 0.66, [1] = 0.74, [2] = 0.85, [3] = 1}
 local places = {}
 local function PlaceName(index, name, x, y, rank)
     local label = places[index]
@@ -497,6 +498,13 @@ local function PlaceName(index, name, x, y, rank)
         label.shownName = name
         label:SetText(name)
         label.half = label:GetStringWidth() / 2 + 4
+        -- Water is blue; the smaller the place, the duller its white.
+        local tint = Map.placeTint[rank] or 1
+        if string.find(name, "Sea", 1, true) and name ~= "The Sea of Cinders" or string.find(name, "Ocean", 1, true) then
+            label:SetTextColor(0.62, 0.8, 0.96)
+        else
+            label:SetTextColor(tint, tint, tint)
+        end
     end
     if not Claim(x, y, y, label.half, size / 2) then return false end
     Map.PlaceText(label, name, x, y)

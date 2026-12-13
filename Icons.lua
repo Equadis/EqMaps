@@ -311,8 +311,9 @@ local function Landmarks(toScreen, view)
         if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
             used = used + 1
             local pin = Pin(marks, used, 22)
-            pin.texture:SetTexture("Interface\\AddOns\\EqMaps\\Art\\Grave")
-            pin.texture:SetTexCoord(0, 1, 0, 1)
+            -- the client's own corpse marker: the last icon of POIIcons' first row
+            pin.texture:SetTexture("Interface\\Minimap\\POIIcons")
+            pin.texture:SetTexCoord(0.875, 1, 0, 0.125)
             pin.title, pin.sub = body.name, body.description
             pin:SetFrameLevel(Map.top:GetFrameLevel() + 9)
             pin:ClearAllPoints()
