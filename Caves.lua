@@ -29,10 +29,26 @@ end
 
 Map.CaveRects = Caves
 
--- Every cave appears at the same zoom, big or small: 16 wheel notches below
--- the top zoom, solid a notch and a half later.
+-- Every cave appears at the same zoom, big or small. This is the zoom the user
+-- chose (snapshot 2026-12-13, saved zoom 12.27 times the whole-world fit): caves
+-- are solid from there and fade in over the 1.5 wheel notches before it.
+local caveZoom = 12.27
+local fitNow = 1
+
+-- Dungeons.lua (switched off) used to define this; cities still need it.
+if not Map.FadeFrom then
+    function Map.FadeFrom(notches, scale)
+        local from = Map.NotchesFromMax(notches)
+        if scale <= from then return 0 end
+        return Map.Clamp(math.log(scale / from) / (1.5 * math.log(Map.notch)), 0, 1)
+    end
+end
+
 function Map.CaveAlpha(scale)
-    return Map.FadeFrom(16, scale)
+    local solid = caveZoom * fitNow
+    local from = solid / Map.notch ^ 1.5
+    if scale <= from then return 0 end
+    return Map.Clamp(math.log(scale / from) / (1.5 * math.log(Map.notch)), 0, 1)
 end
 
 -- Ironforge and Undercity are under their mountains, so the minimap look
@@ -54,10 +70,11 @@ Map.CityRects = Cities
 -- The underground cities fill the holes the game's tiles leave under their ruins,
 -- so they show from a zone-sized view.
 function Map.CityAlpha(scale)
-    return Map.FadeFrom(18, scale)
+    return Map.FadeFrom(24, scale)
 end
 
 function Map.Caves(view, level, show)
+    fitNow = view.fit
     Map.caveShown = Map.CaveAlpha(view.scale) >= 0.5
     local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
     local function Draw(cave, level)
@@ -65,8 +82,12 @@ function Map.Caves(view, level, show)
         if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
            and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
             -- the Caverns of Time lead to a raid: they show when dungeons do
-            local alpha = (cave.early and Map.DungeonAlpha
-                          or cave.city and Map.CityAlpha or Map.CaveAlpha)(view.scale)
+            local alpha = 0
+            if cave.early then
+                if Map.DungeonAlpha then alpha = Map.DungeonAlpha(view.scale) end -- a raid door: off with dungeons
+            else
+                alpha = (cave.city and Map.CityAlpha or Map.CaveAlpha)(view.scale)
+            end
             if alpha > 0 then
                 if not cave.tiles then cave.tiles = Map.Page(rect, cave.token, level) end
                 show(cave.tiles, alpha)
@@ -76,8 +97,11 @@ function Map.Caves(view, level, show)
     for _, cave in ipairs(Caves()) do
         if not (Map.UnderDungeon and Map.UnderDungeon(cave.rect)) then Draw(cave, level) end
     end
+    -- Ironforge and Undercity are laid into the terrain tiles themselves (Terrain/Fix).
     if Map.Minimap and Map.Minimap() then
-        for _, city in ipairs(Cities()) do Draw(city, level - 1) end
+        for _, city in ipairs(Cities()) do
+            if city.early then Draw(city, level - 1) end
+        end
     end
 end
 

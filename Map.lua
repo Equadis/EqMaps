@@ -367,22 +367,32 @@ end
 -- Puts a name at x, y. A name running past the map's edge shows the part that
 -- is still on the map, cut to the letters that fit. Returns false when none of
 -- it is, and true as the second result when it was cut.
+-- Names are cut at the map edge itself (a pixel of slack).
+local edgeMargin = 1
+
 function Map.PlaceText(label, name, x, y)
     if label.fullFor ~= name then
         label.fullFor = name
         label.cut = name
         label:SetText(name)
-        label.full = label:GetStringWidth()
+        -- SetFont then SetText of the same string may not re-measure, so the
+        -- width is measured once per name and scaled by the letter height.
+        if label.measuredName ~= name then
+            label.measuredName, label.measuredSize = name, rawget(label, "textSize") or 12
+            label.measured = label:GetStringWidth()
+        end
     end
-    local full, n = label.full, string.len(name)
+    local full = label.measured * (rawget(label, "textSize") or 12) / label.measuredSize
+    label.full = full
+    local n = string.len(name)
     local left = x - full / 2
     local from, to = 1, n
     if full > 0 and n > 0 then
-        if left < 0 then from = math.floor(-left / full * n) + 1 end
-        local over = left + full - view.w
-        if over > 0 then to = n - math.floor(over / full * n) end
+        if left < edgeMargin then from = math.ceil((edgeMargin - left) / full * n) + 1 end
+        local over = left + full - (view.w - edgeMargin)
+        if over > 0 then to = n - math.ceil(over / full * n) end
     end
-    if from > to or y < 0 or y > view.h then
+    if from > to or y < edgeMargin or y > view.h - edgeMargin then
         Map.HideText(label)
         return false, true
     end
@@ -408,17 +418,19 @@ function Map.PlaceText(label, name, x, y)
         label.back = back
     end
     local height = (rawget(label, "textSize") or 12) * 2.4
-    back:SetWidth(width * 1.5 + 28)
+    local glow = width * 1.5 + 28
+    local gl, gr = math.max(0, middle - glow / 2), math.min(view.w, middle + glow / 2)
+    back:SetWidth(math.max(1, gr - gl))
     back:SetHeight(height)
     back:ClearAllPoints()
-    back:SetPoint("CENTER", canvas, "TOPLEFT", middle, -y)
+    back:SetPoint("CENTER", canvas, "TOPLEFT", (gl + gr) / 2, -y)
     back:Show()
     return true, from ~= 1 or to ~= n
 end
 
 -- Takes the room for a name, unless an earlier one is already there.
 local function Claim(x, first, last, half, pad)
-    if x < -half or x > view.w + half or first < 8 or last > view.h - 8 then return false end
+    if x < -half or x > view.w + half or first < 1 or last > view.h - 1 then return false end
     for i = 1, placedCount do
         local active = placed[i]
         if first - pad < active.last + active.pad and last + pad > active.first - active.pad
@@ -444,7 +456,9 @@ local function PlaceLabel(index, area, x, y)
         label.levels:SetShadowOffset(1, -1)
         labelPool[index] = label
     end
-    local size = area.w >= 4500 and 19 or 16
+    -- The letter height follows the zone's width on screen: small when the
+    -- whole world is in view, so every name fits, growing as you zoom in.
+    local size = math.floor(Map.Clamp(6 + area.w * view.scale * 0.03, 8, 24) + 0.5)
     Sized(label, size)
     local r, g, b, levels, lr, lg, lb = 1, 1, 1
     if Map.LabelStyle then r, g, b, levels, lr, lg, lb = Map.LabelStyle(area) end
@@ -484,6 +498,9 @@ end
 -- from 0 (a room) to 3 (a wide stretch of land).
 Map.placeTint = {[0] = 0.66, [1] = 0.74, [2] = 0.85, [3] = 1}
 local places = {}
+-- A name grows and whitens as the map zooms in: it fades in small and dim where
+-- its size first shows, and reaches full size and white about six times closer.
+local growSpan = math.log(6)
 local function PlaceName(index, name, x, y, rank)
     local label = places[index]
     if not label then
@@ -492,22 +509,32 @@ local function PlaceName(index, name, x, y, rank)
         label:SetShadowOffset(1, -1)
         places[index] = label
     end
-    local size = Map.placeSizes[rank]
+    local from = Map.placeFrom[rank] or 0.1
+    local t = Map.Clamp(math.log(view.scale / from) / growSpan, 0, 1)
+    local base = Map.placeSizes[rank]
+    local size = math.floor(base * (0.7 + 0.5 * t) + 0.5)
     Sized(label, size)
     if label.shownName ~= name then
         label.shownName = name
         label:SetText(name)
         label.half = label:GetStringWidth() / 2 + 4
-        -- Water is blue; the smaller the place, the duller its white.
-        local tint = Map.placeTint[rank] or 1
-        if string.find(name, "Sea", 1, true) and name ~= "The Sea of Cinders" or string.find(name, "Ocean", 1, true) then
-            label:SetTextColor(0.62, 0.8, 0.96)
-        else
-            label:SetTextColor(tint, tint, tint)
-        end
+        label.water = (string.find(name, "Sea", 1, true) and name ~= "The Sea of Cinders"
+                       or string.find(name, "Ocean", 1, true)) and true or false
+    end
+    -- Dull at first, white when close; water goes from dull blue to light blue.
+    local tint = (Map.placeTint[rank] or 1) * 0.8
+    local shade = tint + (1 - tint) * t
+    if label.water then
+        label:SetTextColor(0.5 + 0.12 * t, 0.66 + 0.14 * t, 0.8 + 0.16 * t)
+    else
+        label:SetTextColor(shade, shade, shade)
     end
     if not Claim(x, y, y, label.half, size / 2) then return false end
     Map.PlaceText(label, name, x, y)
+    local alpha = Map.Clamp(t * 4, 0, 1) -- fully in by a quarter of the way
+    label:SetAlpha(alpha)
+    local back = rawget(label, "back")
+    if back then back:SetAlpha(alpha) end
     return true
 end
 
@@ -548,7 +575,7 @@ function Map.SeaLabels()
             end
         end
         -- The spots lie on the coast; the name goes out over the water.
-        local out = ({["The Veiled Sea"] = -4500, ["The Forbidding Sea"] = 4000})[list.name] or 0
+        local out = 0 -- names stand where the data puts them, never nudged
         insert(seaList, {name = list.name, x = at.x + out, y = at.y})
     end
     sort(seaList, function(a, b) return a.name < b.name end)
@@ -1023,6 +1050,9 @@ local function OnMapKey()
     -- A replaced function may call back into this one.
     if passing then
         if stockToggle then stockToggle() end
+    elseif Map.ToggleBattleground and (InBattleground() or (OpenMapOctoBattleground and OpenMapOctoBattleground:IsShown()))
+           and Map.ToggleBattleground() then
+        return
     elseif not frame:IsShown() and (InBattleground() or (WorldMapFrame and WorldMapFrame:IsShown())) then
         ToggleDefault()
     else

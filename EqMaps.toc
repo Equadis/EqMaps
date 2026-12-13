@@ -9,13 +9,14 @@ Geometry.lua
 TerrainData.lua
 PlaceData.lua
 DungeonArt.lua
-BossData.lua
-AreaData.lua
+# (dungeons off) BossData.lua
+# (dungeons off) AreaData.lua
 Cuts.lua
 CaveData.lua
 LegacyMap.lua
 Map.lua
-Dungeons.lua
+Battlegrounds.lua
+# (dungeons off) Dungeons.lua
 Caves.lua
 Terrain.lua
 Questie.lua
