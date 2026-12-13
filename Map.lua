@@ -359,6 +359,11 @@ local function Sized(label, size)
     label:SetFont(face or "Fonts\\FRIZQT__.TTF", size)
 end
 
+function Map.HideText(label)
+    label:Hide()
+    local back = rawget(label, "back") if back then back:Hide() end
+end
+
 -- Puts a name at x, y. A name running past the map's edge shows the part that
 -- is still on the map, cut to the letters that fit. Returns false when none of
 -- it is, and true as the second result when it was cut.
@@ -377,16 +382,37 @@ function Map.PlaceText(label, name, x, y)
         local over = left + full - view.w
         if over > 0 then to = n - math.floor(over / full * n) end
     end
-    if from > to or y < 0 or y > view.h then label:Hide() return false, true end
+    if from > to or y < 0 or y > view.h then
+        Map.HideText(label)
+        return false, true
+    end
     local text = string.sub(name, from, to)
     if label.cut ~= text then label.cut = text label:SetText(text) end
     label:ClearAllPoints()
+    local middle, width = x, full
     if from == 1 and to == n then
         label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
     else
-        label:SetPoint("LEFT", canvas, "TOPLEFT", left + (from - 1) / n * full, -y)
+        local start = left + (from - 1) / n * full
+        width = (to - from + 1) / n * full
+        middle = start + width / 2
+        label:SetPoint("LEFT", canvas, "TOPLEFT", start, -y)
     end
     label:Show()
+    -- A soft dark patch behind the name keeps it readable over any ground.
+    local back = rawget(label, "back")
+    if not back then
+        back = words:CreateTexture(nil, "BACKGROUND")
+        back:SetTexture("Interface\\Tooltips\\UI-Tooltip-Background")
+        back:SetVertexColor(0, 0, 0, 0.45)
+        label.back = back
+    end
+    local height = (rawget(label, "textSize") or 12) + 6
+    back:SetWidth(width + 12)
+    back:SetHeight(height)
+    back:ClearAllPoints()
+    back:SetPoint("CENTER", canvas, "TOPLEFT", middle, -y)
+    back:Show()
     return true, from ~= 1 or to ~= n
 end
 
@@ -548,7 +574,7 @@ local function SeaNames(minimap)
             end
         end
     end
-    for i = used + 1, len(seaPool) do seaPool[i]:Hide() end
+    for i = used + 1, len(seaPool) do Map.HideText(seaPool[i]) end
 end
 
 local function PlaceNames(minimap)
@@ -574,7 +600,7 @@ local function PlaceNames(minimap)
             end
         end
     end
-    for i = used + 1, len(places) do places[i]:Hide() end
+    for i = used + 1, len(places) do Map.HideText(places[i]) end
 end
 
 -- Party and raid members. Names of everyone under the cursor share one tooltip.
@@ -718,7 +744,7 @@ local function Gather()
         end
     end
     for i = nextLabel, len(labelPool) do
-        labelPool[i]:Hide()
+        Map.HideText(labelPool[i])
         labelPool[i].levels:Hide()
     end
     for i = visibleCount + 1, len(visible) do visible[i] = nil end

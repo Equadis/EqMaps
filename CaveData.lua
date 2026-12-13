@@ -246,4 +246,11 @@ OpenMapOctoCaves = {
     {"Cave248", 1, 2275.0, 6217.4, 182.2, 179.6}, -- Zul'Farrak, Zel'jeb's cave (from the default map's painted page)
     {"Cave250", 1, -3078.9, 1108.5, 580.0, 534.5}, -- Maraudon, the cave and its three halls
     {"Cave251", 0, 3784.2, 10063.6, 339.5, 400.5}, -- The Sunken Temple, the hill it stands in
+    {"Cave252", 1, -1019.8, -4384.1, 394.0, 294.5}, -- Blackfathom Deeps, the sea cave and its ruin
+    {"Cave253", 1, 1958.4, 503.9, 467.5, 361.5}, -- Wailing Caverns, the cave in the Barrens
+    {"Cave254", 1, 1535.2, 4357.5, 152.5, 130.5}, -- Razorfen Kraul, the burrow mouth
+    {"Cave255", 0, -1114.4, 4760.6, 525.0, 450.5}, -- Gnomeregan, the tunnel in the mountain
+    {"Cave256", 1, 3902.1, 8004.4, 1060.0, 905.0}, -- Caverns of Time, the cave Black Morass opens from
+    {"Cave257", 1, 3602.1, 4699.6, 201.0, 178.0}, -- Onyxia's Lair, the cave in the hill
+    {"Cave258", 1, 2497.6, 4618.6, 172.5, 172.0}, -- Razorfen Downs, the barrow
 }

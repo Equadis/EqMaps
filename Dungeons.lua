@@ -74,7 +74,7 @@ local list = {
     {"Eastern Plaguelands", 0.31, 0.14, "Stratholme", "58-60", Pages("Stratholme", 1)},
     {"Eastern Plaguelands", 0.47, 0.24, "Stratholme (back)", "58-60", Pages("Stratholme", 1)},
     {"Swamp of Sorrows", 0.701, 0.55, "The Sunken Temple", "50-60", Pages("TheTempleOfAtalHakkar", 3)},
-    {"Badlands", 0.429, 0.13, "Uldaman", "41-51", Pages("Uldaman", 1)},
+    {"Badlands", 0.3989, 0.13, "Uldaman", "41-51", Pages("Uldaman", 1)},
     {"Badlands", 0.657, 0.438, "Uldaman (back)", "41-51", Pages("Uldaman", 1)},
     {"Wetlands", 0.7183, 0.5617, "Dragonmaw Retreat", "27-33", Pages("DragonmawRetreat", 1)},
     {"Balor", 0.57, 0.598, "Stormwrought Ruins", "35-41", Pages("StormwroughtRuins", 1)},
@@ -833,7 +833,7 @@ local function DrawAreas(toScreen, view)
             if BareOpen(page) then Page(page.art, page.rect) end
         end
     end
-    for i = used + 1, len(areaNames) do areaNames[i]:Hide() end
+    for i = used + 1, len(areaNames) do Map.HideText(areaNames[i]) end
 end
 Map.areaNames = areaNames
 
