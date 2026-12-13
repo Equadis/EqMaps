@@ -399,16 +399,16 @@ function Map.PlaceText(label, name, x, y)
         label:SetPoint("LEFT", canvas, "TOPLEFT", start, -y)
     end
     label:Show()
-    -- A soft dark patch behind the name keeps it readable over any ground.
+    -- A soft dark glow behind the name keeps it readable over any ground.
     local back = rawget(label, "back")
     if not back then
         back = words:CreateTexture(nil, "BACKGROUND")
-        back:SetTexture("Interface\\Tooltips\\UI-Tooltip-Background")
-        back:SetVertexColor(0, 0, 0, 0.45)
+        back:SetTexture("Interface\\AddOns\\EqMaps\\Art\\Glow")
+        back:SetVertexColor(0, 0, 0, 0.8)
         label.back = back
     end
-    local height = (rawget(label, "textSize") or 12) + 6
-    back:SetWidth(width + 12)
+    local height = (rawget(label, "textSize") or 12) * 2.4
+    back:SetWidth(width * 1.5 + 28)
     back:SetHeight(height)
     back:ClearAllPoints()
     back:SetPoint("CENTER", canvas, "TOPLEFT", middle, -y)
