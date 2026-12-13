@@ -252,8 +252,7 @@ local function Services(toScreen, view)
                 for _, id in ipairs(visible) do
                     for _, place in ipairs(found[id] or {}) do
                         local x, y = toScreen(place.x, place.y)
-                        if used < maxPins and x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8
-                           and not (Map.Covered and Map.Covered(place.x, place.y)) then
+                        if used < maxPins and x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
                             local cell = floor(x / spacing) * 10000 + floor(y / spacing)
                             local twin = false
                             for _, other in ipairs(near) do

@@ -86,6 +86,11 @@ local top = CreateFrame("Frame", nil, canvas)
 top:SetAllPoints(canvas)
 top:SetFrameLevel(canvas:GetFrameLevel() + 3)
 
+-- Every name on the map is drawn in this frame, above all the pins.
+local words = CreateFrame("Frame", nil, canvas)
+words:SetAllPoints(canvas)
+Map.words = words
+
 local me = CreateFrame("Frame", nil, canvas)
 me:SetAllPoints(canvas)
 local marker = me:CreateTexture(nil, "OVERLAY")
@@ -151,6 +156,7 @@ local function Prepare()
     -- Labels, the player marker and floor buttons stay above every map layer.
     top:SetFrameLevel(base:GetFrameLevel() + built.highest + 1)
     me:SetFrameLevel(top:GetFrameLevel() + 8)
+    words:SetFrameLevel(top:GetFrameLevel() + 60)
 end
 local labelPool, placed, placedCount = {}, {}, 0
 local visible, visibleCount = {}, 0
@@ -348,14 +354,45 @@ end
 -- Bigger places get bigger names.
 local function Sized(label, size)
     if label.textSize == size then return end
-    label.textSize, label.shownName = size, nil
+    label.textSize, label.shownName, label.fullFor = size, nil, nil
     local face = label.GetFont and label:GetFont()
     label:SetFont(face or "Fonts\\FRIZQT__.TTF", size)
 end
 
+-- Puts a name at x, y. A name running past the map's edge shows the part that
+-- is still on the map, cut to the letters that fit. Returns false when none of
+-- it is, and true as the second result when it was cut.
+function Map.PlaceText(label, name, x, y)
+    if label.fullFor ~= name then
+        label.fullFor = name
+        label.cut = name
+        label:SetText(name)
+        label.full = label:GetStringWidth()
+    end
+    local full, n = label.full, string.len(name)
+    local left = x - full / 2
+    local from, to = 1, n
+    if full > 0 and n > 0 then
+        if left < 0 then from = math.floor(-left / full * n) + 1 end
+        local over = left + full - view.w
+        if over > 0 then to = n - math.floor(over / full * n) end
+    end
+    if from > to or y < 0 or y > view.h then label:Hide() return false, true end
+    local text = string.sub(name, from, to)
+    if label.cut ~= text then label.cut = text label:SetText(text) end
+    label:ClearAllPoints()
+    if from == 1 and to == n then
+        label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+    else
+        label:SetPoint("LEFT", canvas, "TOPLEFT", left + (from - 1) / n * full, -y)
+    end
+    label:Show()
+    return true, from ~= 1 or to ~= n
+end
+
 -- Takes the room for a name, unless an earlier one is already there.
 local function Claim(x, first, last, half, pad)
-    if x < half or x > view.w - half or first < 8 or last > view.h - 8 then return false end
+    if x < -half or x > view.w + half or first < 8 or last > view.h - 8 then return false end
     for i = 1, placedCount do
         local active = placed[i]
         if first - pad < active.last + active.pad and last + pad > active.first - active.pad
@@ -373,10 +410,10 @@ end
 local function PlaceLabel(index, area, x, y)
     local label = labelPool[index]
     if not label then
-        label = top:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        label = words:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
         label:SetShadowColor(0.12, 0.07, 0.03, 1)
         label:SetShadowOffset(1, -1)
-        label.levels = top:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        label.levels = words:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
         label.levels:SetShadowColor(0.12, 0.07, 0.03, 1)
         label.levels:SetShadowOffset(1, -1)
         labelPool[index] = label
@@ -398,10 +435,9 @@ local function PlaceLabel(index, area, x, y)
     local first, last = y, y
     if levels then last = y + size / 2 + 6 end
     if not Claim(x, first, last, label.half, size / 2) then return false end
-    label:ClearAllPoints()
-    label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
-    label:Show()
-    if levels then
+    local shown, cut = Map.PlaceText(label, area.name, x, y)
+    if not shown then label.levels:Hide() return true end
+    if levels and not cut then
         if label.shownLevels ~= levels then
             label.shownLevels = levels
             label.levels:SetText(levels)
@@ -424,7 +460,7 @@ local places = {}
 local function PlaceName(index, name, x, y, rank)
     local label = places[index]
     if not label then
-        label = top:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        label = words:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
         label:SetShadowColor(0, 0, 0, 1)
         label:SetShadowOffset(1, -1)
         places[index] = label
@@ -437,9 +473,7 @@ local function PlaceName(index, name, x, y, rank)
         label.half = label:GetStringWidth() / 2 + 4
     end
     if not Claim(x, y, y, label.half, size / 2) then return false end
-    label:ClearAllPoints()
-    label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
-    label:Show()
+    Map.PlaceText(label, name, x, y)
     return true
 end
 
@@ -492,10 +526,10 @@ local function SeaNames(minimap)
     if minimap and view.scale < Map.placeFrom[3] then
         for _, sea in ipairs(Map.SeaLabels()) do
             local x, y = WorldToScreen(sea.x, sea.y)
-            if x > 0 and y > 0 and x < view.w and y < view.h then
+            if x > -300 and y > 0 and x < view.w + 300 and y < view.h then
                 local label = seaPool[used + 1]
                 if not label then
-                    label = top:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+                    label = words:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
                     label:SetTextColor(0.62, 0.8, 0.96)
                     label:SetShadowColor(0, 0, 0, 1)
                     label:SetShadowOffset(1, -1)
@@ -508,9 +542,7 @@ local function SeaNames(minimap)
                     label.half = label:GetStringWidth() / 2 + 4
                 end
                 if Claim(x, y, y, label.half, 10) then
-                    label:ClearAllPoints()
-                    label:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
-                    label:Show()
+                    Map.PlaceText(label, sea.name, x, y)
                     used = used + 1
                 end
             end
@@ -531,7 +563,7 @@ local function PlaceNames(minimap)
                         local wx, wy = Map.Project(area, entry[2] / Map.artWidth, entry[3] / Map.artHeight)
                         local x, y = WorldToScreen(wx, wy)
                         -- A name from inside a building belongs on its cave or city picture.
-                        if x > 0 and y > 0 and x < view.w and y < view.h
+                        if x > -200 and y > 0 and x < view.w + 200 and y < view.h
                            and not (Map.Covered and Map.Covered(wx, wy))
                            and (entry[5] or not (Map.CaveCovers and Map.CaveCovers(wx, wy)))
                            and PlaceName(used + 1, entry[1], x, y, rank) then
@@ -593,7 +625,7 @@ local function UpdateGroup()
     local used = 0
         for _, member in ipairs(group) do
             local x, y = WorldToScreen(member.x, member.y)
-            if not (Map.Covered and Map.Covered(member.x, member.y)) and x > 8 and x < view.w - 8 and y > 8 and y < view.h - 8 then
+            if x > 8 and x < view.w - 8 and y > 8 and y < view.h - 8 then
                 used = used + 1
                 local dot = Dot(used)
                 dot.member, dot.sx, dot.sy = member, x, y

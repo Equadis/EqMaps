@@ -1870,20 +1870,6 @@ function M:MinimapScale()
 
     return width / diameter
 end
-function M:UnitOffsetYards(unit, px, py)
-    if type(UnitPosition) ~= "function" then return nil end
-
-    if type(px) ~= "number" then
-        local ok
-        ok, px, py = pcall(UnitPosition, "player")
-        if not ok or type(px) ~= "number" then return nil end
-    end
-
-    local ok2, ux, uy = pcall(UnitPosition, unit)
-    if not ok2 or type(ux) ~= "number" then return nil end
-
-    return (px - ux), (uy - py)
-end
 function M:MinimapGroupUnits()
     local out = {}
 
@@ -2099,8 +2085,8 @@ function M:RefreshMinimapMarkers()
                         end
 
                         if icon.eqX == nil
-                                or math.abs(icon.eqX - x) >= 0.5
-                                or math.abs(icon.eqY - y) >= 0.5 then
+                                or math.abs(icon.eqX - x) >= 0.05
+                                or math.abs(icon.eqY - y) >= 0.05 then
                             icon:ClearAllPoints()
                             icon:SetPoint("CENTER", Minimap, "CENTER", x, y)
                             icon.eqX, icon.eqY = x, y
@@ -2158,8 +2144,8 @@ end
 -- where the group is
 ---------------------------------------------------------------------------
 
--- Map positions come first: they are what the world map draws from. UnitPosition
--- is only for members off the player's zone map. SuperWoW and ClassicAPI both
+-- World positions (UnitPosition) come first; map positions are the fallback for a
+-- client that has none. SuperWoW and ClassicAPI both
 -- define it with the axes in opposite orders, told apart by the value count.
 local nextSelect = 0
 
@@ -2173,15 +2159,19 @@ local function FromWorld(unit)
 end
 
 function M:UnitOffsetYards(unit)
-    if not Map.UnitOffset then return FromWorld(unit) end
+    -- World positions first: the client updates them every frame, for the player
+    -- and the member alike, so the offset between them holds still as you move.
+    -- Map positions are coarse and change in steps, the player's and the
+    -- member's at different moments, so a walk made the icon slide off its dot.
+    local east, north = FromWorld(unit)
+    if east then return east, north end
+    if not Map.UnitOffset then return nil end
     local now = GetTime()
     if now >= nextSelect then
         nextSelect = now + 1
         if Map.ReadPlayer then Map.ReadPlayer() end    -- keeps the zone selected
     end
-    local east, north = Map.UnitOffset(unit)
-    if east then return east, north end
-    return FromWorld(unit)
+    return Map.UnitOffset(unit)
 end
 
 ---------------------------------------------------------------------------

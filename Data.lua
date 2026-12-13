@@ -19,6 +19,7 @@ OpenMapOctoData.zones["hinterlands"] = {token = "Hinterlands", name = "The Hinte
 OpenMapOctoData.zones["dunmorogh"] = {token = "DunMorogh", name = "Dun Morogh", world = 0, id = 1, x = -1802.079956, y = 3877.080078, w = 4924.999878, h = 3283.339844}
 OpenMapOctoData.zones["searinggorge"] = {token = "SearingGorge", name = "Searing Gorge", world = 0, id = 51, x = 322.9200134, y = 6100, w = 2231.249908, h = 1487.5}
 OpenMapOctoData.zones["burningsteppes"] = {token = "BurningSteppes", name = "Burning Steppes", world = 0, id = 46, x = 266.6700134, y = 7031.25, w = 2929.160065, h = 1952.080078}
+OpenMapOctoData.zones["blackrockmountain"] = {token = "BlackrockMountain", name = "Blackrock Mountain", world = 0, id = 25, x = 760.9400024, y = 7327.819824, w = 711.5599976, h = 468.6801758, city = true}
 OpenMapOctoData.zones["elwynn"] = {token = "Elwynn", name = "Elwynn Forest", world = 0, id = 12, x = -1535.420044, y = 7939.580078, w = 3470.840088, h = 2314.589844}
 OpenMapOctoData.zones["deadwindpass"] = {token = "DeadwindPass", name = "Deadwind Pass", world = 0, id = 41, x = 833.3300171, y = 9866.669922, w = 2500.000061, h = 1666.660156}
 OpenMapOctoData.zones["duskwood"] = {token = "Duskwood", name = "Duskwood", world = 0, id = 10, x = -833.3300171, y = 9716.669922, w = 2700.000061, h = 1800}

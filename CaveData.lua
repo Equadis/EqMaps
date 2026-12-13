@@ -154,7 +154,6 @@ OpenMapOctoCaves = {
     {"Cave153", 1, 4855.1, -7734.3, 89.5, 105.0}, -- Winterspring
     {"Cave154", 1, 5568.9, -7670.4, 234.0, 160.5}, -- Winterspring
     {"Cave155", 1, 1653.9, -7481.8, 77.5, 71.5}, -- Moonglade
-    {"Cave156", 1, 2032.2, -7379.6, 278.0, 568.0}, -- Timbermaw Tunnels
     {"Cave157", 1, 3732.5, -7209.6, 266.0, 237.0}, -- Felwood
     {"Cave158", 1, 4624.6, -7156.8, 75.5, 71.0}, -- Winterspring
     {"Cave159", 1, 6563.6, -7152.5, 238.6, 342.2}, -- Winterspring
@@ -244,6 +243,7 @@ OpenMapOctoCaves = {
     {"Cave245", 1, 6527.5, 8581.0, 74.0, 73.5}, -- Tel'Abim
     {"Cave246", 1, 3866.5, 8927.1, 411.5, 551.4}, -- Tanaris
     {"Cave247", 1, -2248.4, 10461.9, 237.5, 298.0}, -- Gates of Ahn'Qiraj
-    {"Cave249", 0, 830.9, 7028.6, 584.0, 774.5}, -- Blackrock Mountain, the inside (shows with the entrance)
     {"Cave248", 1, 2275.0, 6217.4, 182.2, 179.6}, -- Zul'Farrak, Zel'jeb's cave (from the default map's painted page)
+    {"Cave250", 1, -3078.9, 1108.5, 580.0, 534.5}, -- Maraudon, the cave and its three halls
+    {"Cave251", 0, 3784.2, 10063.6, 339.5, 400.5}, -- The Sunken Temple, the hill it stands in
 }

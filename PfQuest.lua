@@ -125,8 +125,7 @@ function Map.DrawPfQuest(toScreen, view)
                             if at and used < maxPins then
                                 local x, y = x0 + at[1] * w, y0 + at[2] * h
                                 local wx, wy = area.x + at[1] * area.w, area.y + at[2] * area.h
-                                if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8
-                                   and not (Map.Covered and Map.Covered(wx, wy)) then
+                                if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
                                     local cell = floor(x / spacing) * 10000 + floor(y / spacing)
                                     local tab, title = Best(node)
                                     if tab and (taken[cell] ~= stamp or tab.texture) then

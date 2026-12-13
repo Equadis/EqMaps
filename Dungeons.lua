@@ -26,10 +26,7 @@ end
 
 local function Named(token, label) return {{token, label}} end
 
-local blackrock = Join({
-    {{"BlackrockDepths", "BRD 1"}, {"BlackrockDepths2f", "BRD 2"}},
-    Pages("BlackrockSpire", 7, "BRS"), Named("MoltenCore", "Molten Core"), Pages("BlackwingLair", 4, "BWL"),
-})
+local depths = {{"BlackrockDepths", "BRD 1"}, {"BlackrockDepths2f", "BRD 2"}}
 local ahnqiraj = {{"AhnQiraj", "Temple 1"}, {"AhnQiraj2f", "Temple 2"}, {"RuinsofAhnQiraj", "Ruins"}}
 local karazhan = {{"Karazhan", "Lower"}, {"UpperKarazhan", "Upper 1"}, {"UpperKarazhan2f", "Upper 2"}}
 
@@ -56,7 +53,11 @@ local list = {
     {"Silithus", 0.29, 0.95, "Ahn'Qiraj", "60 raid", ahnqiraj},
     {"Azshara", 0.3214, 0.1813, "Timbermaw Hold", "60 raid", Pages("Timbermaw", 1)},
 
-    {"Burning Steppes", 0.31, 0.31, "Blackrock Mountain", "52-60 and raids", blackrock},
+    {"Burning Steppes", 0.30, 0.30, "Blackrock Mountain", "interior", Pages("BlackrockMountain", 1)},
+    {"Burning Steppes", 0.305, 0.335, "Blackrock Depths", "52-60", depths},
+    {"Burning Steppes", 0.335, 0.295, "Blackrock Spire", "55-60", Pages("BlackrockSpire", 7, "BRS")},
+    {"Burning Steppes", 0.275, 0.295, "Molten Core", "60 raid", Named("MoltenCore", "Molten Core")},
+    {"Burning Steppes", 0.305, 0.255, "Blackwing Lair", "60 raid", Pages("BlackwingLair", 4, "BWL")},
     {"Westfall", 0.3804, 0.7751, "The Deadmines", "17-24", Pages("TheDeadmines", 1)},
     {"Gilneas", 0.2777, 0.3021, "Gilneas City", "43-49", Pages("GilneasCity", 1)},
     {"Dun Morogh", 0.2136, 0.3715, "Gnomeregan", "29-38", Pages("Gnomeregan", 4)},
@@ -107,6 +108,7 @@ Map.doors = doors
 -- them: {x, y, width, height} in Eastern Kingdoms yards.
 local karazhanUpper, naxxramas = {1378, 10887, 823, 549}, {2375, -3657, 1992, 1318}
 local shared = {
+    BlackrockMountain = {830.9, 7028.6, 584, 774.5},
     ZulGurub = {612, 11225, 2121, 1415}, Stratholme = {2640, -4164, 1185, 790},
     Naxxramas = naxxramas, Naxxramas2f = naxxramas,
     Karazhan = {1546, 10789, 619, 410}, UpperKarazhan = karazhanUpper, UpperKarazhan2f = karazhanUpper,
@@ -225,7 +227,7 @@ local function MiniPages(place, x, y, world)
     end
     -- Several separate pictures (wings, halls) also get an All page that lays
     -- them together; it is where the dungeon opens.
-    if not single and len(pages) > 1 and place.name ~= "Blackrock Mountain" then
+    if not single and len(pages) > 1 then
         local x0, y0, x1, y1 = 1e9, 1e9, -1e9, -1e9
         for _, r in ipairs(areas) do
             x0, y0 = math.min(x0, r.x), math.min(y0, r.y)
@@ -260,6 +262,7 @@ local function Places()
             local x, y = Map.Project(area, entry[2], entry[3])
             local place = {x = x, y = y, name = entry[4], levels = entry[5], pages = entry[6],
                            first = entry[7] or 1, raid = string.find(entry[5], "raid") ~= nil,
+                           interior = entry[4] == "Blackrock Mountain",
                            rect = {x = x - 120, y = y - 80, w = 240, h = 160}, cache = {}}
             insert(places, place)
             -- A second door only marks the place.
@@ -417,39 +420,12 @@ local function Unit(place, pages, rects, first)
     return {place = place, pages = pages, rects = rects, boxes = boxes, first = first, cache = {}}
 end
 
--- Blackrock Mountain holds four dungeons on one spot, so one shows at a time.
-local mountainNames = {BlackrockDepths = "Depths", BlackrockSpire = "Spire", MoltenCore = "Molten Core",
-                       BlackwingLair = "Blackwing"}
-local mountain, picked = {}, 1
-
 local function Art(unit)
     for _, page in ipairs(unit.pages) do
         if not page.group then return (string.gsub(string.sub(page[1], 6), "_%d+$", "")) end
     end
     return ""
 
-end
-
-local function Split(place)
-    local order, split = {}, {}
-    for i, page in ipairs(place.pages) do
-        local art = string.gsub(string.sub(page[1], 6), "_%d+$", "")
-        if not split[art] then
-            split[art] = {pages = {}, rects = {}}
-            insert(order, split[art])
-        end
-        local rect = place.rects[i]
-        insert(split[art].pages, page)
-        insert(split[art].rects, {x = rect.x, y = rect.y, w = rect.w, h = rect.h})
-    end
-    local units = {}
-    for _, part in ipairs(order) do
-        local unit = Unit(place, part.pages, part.rects, 1)
-        insert(units, unit)
-        insert(mountain, unit)
-        unit.mountain = len(mountain)
-    end
-    return units
 end
 
 -- Moves a dungeon's picture by so many yards, every floor together.
@@ -489,13 +465,9 @@ local function Units()
     units = {}
     for _, place in ipairs(Places()) do
         if place.rects then
-            if place.name == "Blackrock Mountain" then
-                place.units = Split(place)
-            else
-                local rects = {}
-                for i, rect in ipairs(place.rects) do rects[i] = rect end
-                place.units = {Unit(place, place.pages, rects, place.first)}
-            end
+            local rects = {}
+            for i, rect in ipairs(place.rects) do rects[i] = rect end
+            place.units = {Unit(place, place.pages, rects, place.first)}
             for _, unit in ipairs(place.units) do
                 -- Naxxramas floats just south of its marker, clear of Stratholme.
                 if place.name == "Naxxramas" then
@@ -516,8 +488,7 @@ Map.DungeonUnits = Units
 local inCity = {["The Stockade"] = 450, ["Stormwind Vault"] = 450, ["Ragefire Chasm"] = 800}
 
 local function Shows(unit, view)
-    if unit.mountain and unit.mountain ~= picked then return false end
-    if unit.place == openPlace then return true end
+    if unit.place == openPlace or unit.place.interior then return true end
     local from = inCity[unit.place.name]
     if not from then return true end
     local box = unit.boxes[chosen[unit] or unit.first]
@@ -544,7 +515,8 @@ end
 -- Returns the tiles of every dungeon picture showing, and their strength.
 local function MiniInside(view, x, y, level)
     -- a dungeon shows whole once it is opened, at any zoom
-    local alpha = openPlace and 1 or 0
+    -- (the mountain's own plan, which has no marker, fades in with the zoom)
+    local alpha = openPlace and 1 or Map.EntranceAlpha(view.scale)
     shownCount, covered = 0, nil
     Map.dimmed, Map.dim = nil, 1
     local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
@@ -552,10 +524,11 @@ local function MiniInside(view, x, y, level)
     if alpha > 0 then
         for _, unit in ipairs(Units()) do
             local box = unit.boxes[chosen[unit] or unit.first]
-            if unit.place == openPlace and box.x < view.x + halfW and box.x + box.w > view.x - halfW
+            if (unit.place == openPlace or unit.place.interior) and box.x < view.x + halfW and box.x + box.w > view.x - halfW
                and box.y < view.y + halfH and box.y + box.h > view.y - halfH and Shows(unit, view) then
                 local dx, dy = view.x - box.x - box.w / 2, view.y - box.y - box.h / 2
-                unit.distance, unit.box = dx * dx + dy * dy, box
+                -- the mountain's own plan gives way to a dungeon opened over it
+                unit.distance, unit.box = dx * dx + dy * dy + (unit.place.interior and 1e12 or 0), box
                 count = count + 1
                 found[count] = unit
             end
@@ -609,24 +582,8 @@ local function MiniInside(view, x, y, level)
     -- The floor buttons stay with the last dungeon pointed at, so the pointer
     -- can travel to them.
     if not ((hovering or stepping) and still) then current = under or still end
-    if not current then
-        for _, unit in ipairs(taken) do
-            if unit.mountain then current = unit end
-        end
-    end
     if current and shownCount > 0 then
-        local others
-        if current.mountain then
-            others = {}
-            for i, unit in ipairs(mountain) do others[i] = {unit = unit, name = mountainNames[Art(unit)] or Art(unit)} end
-        end
-        ShowButtons(current, chosen[current] or current.first, others, function(i)
-            picked, current = i, mountain[i]
-            local keep = hovering
-            hovering, stepping = true, true
-            Map.Redraw()
-            hovering, stepping = keep, nil
-        end)
+        ShowButtons(current, chosen[current] or current.first)
     else
         HideButtons(1)
     end
@@ -731,6 +688,7 @@ local function Pin(index)
         pin = CreateFrame("Button", nil, Map.top)
         pin:SetWidth(18)
         pin:SetHeight(18)
+        pin:EnableMouse(true)
         pin.on = false
         pin.icon = pin:CreateTexture(nil, "ARTWORK")
         pin.icon:SetAllPoints(pin)
@@ -853,20 +811,17 @@ local function DrawAreas(toScreen, view)
         for _, area in ipairs(Map.areas and Map.areas[art] or {}) do
             local x, y = toScreen(rect.x + area[2] / Map.artWidth * rect.w,
                                   rect.y + area[3] / Map.artHeight * rect.h)
-            if x > 8 and x < view.w - 8 and y > 8 and y < view.h - 8 then
+            if x > -200 and x < view.w + 200 and y > 8 and y < view.h - 8 then
                 used = used + 1
                 local text = areaNames[used]
                 if not text then
-                    text = Map.top:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                    text = Map.words:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
                     text:SetTextColor(1, 0.93, 0.62)
                     text:SetShadowColor(0, 0, 0, 1)
                     text:SetShadowOffset(1, -1)
                     areaNames[used] = text
                 end
-                text:SetText(area[1])
-                text:ClearAllPoints()
-                text:SetPoint("CENTER", Map.canvas, "TOPLEFT", x, -y)
-                text:Show()
+                Map.PlaceText(text, area[1], x, y)
             end
         end
     end
@@ -892,7 +847,7 @@ function Map.DrawDungeons(toScreen, view)
     if mini then Map.DungeonUnits() end
         for _, place in ipairs(Places()) do
             local x, y = toScreen(place.x, place.y)
-            local wanted = not Map.Option or Map.Option(place.raid and "raids" or "dungeons")
+            local wanted = not place.interior and (not Map.Option or Map.Option(place.raid and "raids" or "dungeons"))
             -- Markers stay over an open map; those on Blackrock's pictures
             -- only come with the pictures.
             if wanted and Active(place, view.scale) and x > 9 and x < view.w - 9 and y > 9 and y < view.h - 9 then
@@ -1003,7 +958,6 @@ function Map.InstanceView(width, height)
         if first then
             local unit, page = first[1], first[2]
             chosen[unit], current, look = page, unit, true
-            if unit.mountain then picked = unit.mountain end
             local box = unit.boxes[page]
             Map.insideDungeon = true
             openPlace = unit.place

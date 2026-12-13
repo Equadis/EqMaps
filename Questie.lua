@@ -238,8 +238,7 @@ function Map.DrawQuestie(toScreen, view)
             for _, zone in ipairs(visible) do
                 for _, item in ipairs(zone.list) do
                     if used < maxPins and (item.priority >= 400) == (pass == 1)
-                       and (zone.detail or item.overview)
-                       and not (Map.Covered and Map.Covered(item.x, item.y)) then
+                       and (zone.detail or item.overview) then
                         local x, y = toScreen(item.x, item.y)
                         if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
                             local cell = floor(x / spacing) * 10000 + floor(y / spacing)

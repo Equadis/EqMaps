@@ -29,10 +29,10 @@ end
 
 Map.CaveRects = Caves
 
--- Every cave appears at the same zoom, big or small: 13 wheel notches below
+-- Every cave appears at the same zoom, big or small: 16 wheel notches below
 -- the top zoom, solid a notch and a half later.
 function Map.CaveAlpha(scale)
-    return Map.FadeFrom(13, scale)
+    return Map.FadeFrom(16, scale)
 end
 
 -- Ironforge and Undercity are under their mountains, so the minimap look
@@ -65,8 +65,7 @@ function Map.Caves(view, level, show)
         if rect.x < view.x + halfW and rect.x + rect.w > view.x - halfW
            and rect.y < view.y + halfH and rect.y + rect.h > view.y - halfH then
             -- the Caverns of Time lead to a raid: they show when dungeons do
-            -- the inside of Blackrock Mountain shows with its portals
-            local alpha = (cave.early and Map.DungeonAlpha or cave.token == "Cave249" and Map.EntranceAlpha
+            local alpha = (cave.early and Map.DungeonAlpha
                           or cave.city and Map.CityAlpha or Map.CaveAlpha)(view.scale)
             if alpha > 0 then
                 if not cave.tiles then cave.tiles = Map.Page(rect, cave.token, level) end

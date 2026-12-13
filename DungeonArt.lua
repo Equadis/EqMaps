@@ -44,6 +44,7 @@ OpenMapOcto.mini = {
     WindhornCanyon = {94.7, -115.2, 472.6, 938.7, 1234, 829},
     FrostmaneHollow = {101.7, -0.2, 474.7, 657.8, 1011, 653},
     BlackMorass = {147.0, 0.0, 707.9, 668.0, 1506, 1004},
+    BlackrockMountain = {0, 0, 1002, 668, 584, 775},
 }
 -- Underground cities and the Caverns of Time: {name, world, x, y, width, height} in yards.
 OpenMapOcto.miniCities = {
@@ -54,6 +55,7 @@ OpenMapOcto.miniCities = {
 -- Floors, lowest first, in Art/Mini as <name>_<n>.
 OpenMapOcto.miniFloors = {
     BlackrockDepths = 2,
+    BlackrockMountain = 3,
     BlackrockSpire = 7,
     BlackwingLair = 4,
     DireMaulEast = 2,

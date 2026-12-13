@@ -110,8 +110,7 @@ function Map.DrawTransports(toScreen, view)
     local wanted = not Map.Option or Map.Option("transports")
     for _, place in ipairs(Places()) do
         local x, y = toScreen(place.x, place.y)
-        if wanted and x > 10 and y > 10 and x < view.w - 10 and y < view.h - 10
-           and not (Map.Covered and Map.Covered(place.x, place.y)) then
+        if wanted and x > 10 and y > 10 and x < view.w - 10 and y < view.h - 10 then
             local spot
             for _, other in ipairs(spots) do
                 if abs(x - other.x) < 14 and abs(y - other.y) < 14 then spot = other break end
