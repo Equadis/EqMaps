@@ -244,6 +244,7 @@ OpenMapOctoCaves = {
     {"Cave246", 1, 3866.5, 8927.1, 411.5, 551.4}, -- Tanaris
     {"Cave247", 1, -2248.4, 10461.9, 237.5, 298.0}, -- Gates of Ahn'Qiraj
     {"Cave248", 1, 2275.0, 6217.4, 182.2, 179.6}, -- Zul'Farrak, Zel'jeb's cave (from the default map's painted page)
+    {"Cave249", 0, 830.9, 7028.6, 584.0, 774.5}, -- Blackrock Mountain, the inside
     {"Cave250", 1, -3078.9, 1108.5, 580.0, 534.5}, -- Maraudon, the cave and its three halls
     {"Cave251", 0, 3784.2, 10063.6, 339.5, 400.5}, -- The Sunken Temple, the hill it stands in
     {"Cave252", 1, -1019.8, -4384.1, 394.0, 294.5}, -- Blackfathom Deeps, the sea cave and its ruin
@@ -253,4 +254,17 @@ OpenMapOctoCaves = {
     {"Cave256", 1, 3902.1, 8004.4, 1060.0, 905.0}, -- Caverns of Time, the cave Black Morass opens from
     {"Cave257", 1, 3602.1, 4699.6, 201.0, 178.0}, -- Onyxia's Lair, the cave in the hill
     {"Cave258", 1, 2497.6, 4618.6, 172.5, 172.0}, -- Razorfen Downs, the barrow
+    {"Cave259", 0, 3161.1, 3617.5, 663.5, 456.0}, -- Wetlands, Dragonmaw Retreat entrance and the Grim Batol way in
+    {"Cave260", 0, 2890.9, 4350.9, 302.0, 247.0}, -- Wetlands, Dragonmaw Retreat exit tunnel
+    {"Cave261", 0, 4686.3, 5617.0, 203.5, 176.0}, -- Grim Reaches, the dwarf crypt
+    {"Cave262", 0, 1372.5, 8064.5, 62.5, 63.5}, -- Stranglethorn, troll burrow
+    {"Cave263", 0, 1538.6, 8136.6, 63.0, 64.0}, -- Stranglethorn, troll burrow
+    {"Cave264", 0, 1727.5, 8038.5, 62.0, 63.5}, -- Stranglethorn, troll burrow
+    {"Cave265", 0, 2043.5, 11048.0, 240.0, 391.0}, -- Arathi Highlands, the wine cellar
+    {"Cave266", 1, -327.0, 908.6, 144.5, 174.5}, -- Mulgore, the undead cave by Thunder Bluff
+    {"Cave267", 1, 1934.8, 273.6, 63.5, 64.5}, -- Barrens, troll burrow
+    {"Cave268", 1, 3396.7, -2414.8, 64.0, 63.0}, -- Durotar, troll burrow
+    {"Cave269", 1, 3620.8, -307.8, 63.5, 64.5}, -- Durotar, troll burrow
+    {"Cave270", 1, 4675.6, -302.3, 62.0, 63.5}, -- Echo Isles, troll burrow
+    {"Cave271", 0, -1725.0, 11046.6, 295.0, 367.3}, -- Westfall, the Deadmines mine
 }

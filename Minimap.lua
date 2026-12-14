@@ -1825,6 +1825,12 @@ local function facingOf(child)
     return facing
 end
 function M:Facing()
+    -- One finder for the whole addon: the client's own answer if it has one,
+    -- else the arrow model picked by its file name, never just any child.
+    if Map.Facing then
+        local ok, facing = pcall(Map.Facing)
+        if ok and type(facing) == "number" then return facing end
+    end
     if self.facingFrame then
         local facing = facingOf(self.facingFrame)
         if facing then return facing end
@@ -2036,6 +2042,9 @@ function M:RefreshMinimapMarkers()
     local facing
     if rotate then
         facing = self:Facing()
+        -- A rotating minimap with no known heading would draw every icon
+        -- turned wrong and swing as you turn: draw none, the client's dots stay.
+        if not facing then scale = nil end
     end
 
     local drawn = 0
@@ -2128,7 +2137,7 @@ function M:RefreshMinimapMarkers()
         matches[i]:Hide()
     end
 
-    local hide = on and missing == 0
+    local hide = on and scale and missing == 0
             and table.getn(units) > 0
 
     self:StyleMinimapBlips(hide)
@@ -2159,19 +2168,28 @@ local function FromWorld(unit)
 end
 
 function M:UnitOffsetYards(unit)
-    -- World positions first: the client updates them every frame, for the player
-    -- and the member alike, so the offset between them holds still as you move.
-    -- Map positions are coarse and change in steps, the player's and the
-    -- member's at different moments, so a walk made the icon slide off its dot.
+    -- World positions are exact and update every frame, but they are only
+    -- believed while the map positions (coarse, always this unit's) agree to
+    -- within a short walk. A client that answers a member with the player's own
+    -- position, or keeps the player's frozen, gives an offset that does not
+    -- change as you move: the icon rides on the player arrow.
     local east, north = FromWorld(unit)
-    if east then return east, north end
-    if not Map.UnitOffset then return nil end
-    local now = GetTime()
-    if now >= nextSelect then
-        nextSelect = now + 1
-        if Map.ReadPlayer then Map.ReadPlayer() end    -- keeps the zone selected
+    local mapEast, mapNorth
+    if Map.UnitOffset then
+        local now = GetTime()
+        if now >= nextSelect then
+            nextSelect = now + 1
+            if Map.ReadPlayer then Map.ReadPlayer() end    -- keeps the zone selected
+        end
+        mapEast, mapNorth = Map.UnitOffset(unit)
     end
-    return Map.UnitOffset(unit)
+    if east and mapEast then
+        local dx, dy = east - mapEast, north - mapNorth
+        if dx * dx + dy * dy > 30 * 30 then return mapEast, mapNorth end
+        return east, north
+    end
+    if east then return east, north end
+    return mapEast, mapNorth
 end
 
 ---------------------------------------------------------------------------
