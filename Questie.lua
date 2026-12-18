@@ -211,6 +211,62 @@ Map.instanceAreas = {
 -- drawn here, as on its own map.
 local drawQuests = true
 
+-- Two icons of one giver or objective, or any two within a few pixels, are one
+-- icon: a pin is not drawn where another stands, or near another of the same
+-- source (a giver with spawn points close together).
+local radius, sameRadius = 12, 40
+local grid, gridStamp, from, fromStamp = {}, {}, {}, {}
+
+local function pick_node(item) return item.node end
+
+local function Source(node)
+    if not node then return nil end
+    return tostring(node.sourceKind) .. ":" .. tostring(node.sourceID or node.questID)
+        .. ":" .. tostring(node.role) .. ":" .. tostring(node.questID)
+end
+
+local function Crowded(x, y, key)
+    local cx, cy = floor(x / radius), floor(y / radius)
+    for ax = cx - 1, cx + 1 do
+        for ay = cy - 1, cy + 1 do
+            local c = ax * 10000 + ay
+            if gridStamp[c] == stamp then
+                local list = grid[c]
+                for i = 1, len(list), 2 do
+                    local dx, dy = list[i] - x, list[i + 1] - y
+                    if dx * dx + dy * dy < radius * radius then return true end
+                end
+            end
+        end
+    end
+    if key and fromStamp[key] == stamp then
+        local list = from[key]
+        for i = 1, len(list), 2 do
+            local dx, dy = list[i] - x, list[i + 1] - y
+            if dx * dx + dy * dy < sameRadius * sameRadius then return true end
+        end
+    end
+    return false
+end
+
+local function Take(x, y, key)
+    local c = floor(x / radius) * 10000 + floor(y / radius)
+    if gridStamp[c] ~= stamp then
+        gridStamp[c] = stamp
+        grid[c] = grid[c] or {}
+        for i = len(grid[c]), 1, -1 do grid[c][i] = nil end
+    end
+    insert(grid[c], x) insert(grid[c], y)
+    if key then
+        if fromStamp[key] ~= stamp then
+            fromStamp[key] = stamp
+            from[key] = from[key] or {}
+            for i = len(from[key]), 1, -1 do from[key][i] = nil end
+        end
+        insert(from[key], x) insert(from[key], y)
+    end
+end
+
 function Map.DrawQuestie(toScreen, view)
     if not QuestieOcto then return end
     stamp = stamp + 1
@@ -241,9 +297,9 @@ function Map.DrawQuestie(toScreen, view)
                        and (zone.detail or item.overview) then
                         local x, y = toScreen(item.x, item.y)
                         if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
-                            local cell = floor(x / spacing) * 10000 + floor(y / spacing)
-                            if taken[cell] ~= stamp then
-                                taken[cell] = stamp
+                            local key = Source(pick_node(item))
+                            if not Crowded(x, y, key) then
+                                Take(x, y, key)
                                 used = used + 1
                                 local pick = picked[used]
                                 if not pick then pick = {} picked[used] = pick end

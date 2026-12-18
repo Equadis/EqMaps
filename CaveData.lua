@@ -267,4 +267,5 @@ OpenMapOctoCaves = {
     {"Cave269", 1, 3620.8, -307.8, 63.5, 64.5}, -- Durotar, troll burrow
     {"Cave270", 1, 4675.6, -302.3, 62.0, 63.5}, -- Echo Isles, troll burrow
     {"Cave271", 0, -1725.0, 11046.6, 295.0, 367.3}, -- Westfall, the Deadmines mine
+    {"CaveDireMaul", 1, -1485.8, 3252.6, 808.0, 1057.5}, -- Dire Maul: Eldreth Row and the ruins' rooms
 }

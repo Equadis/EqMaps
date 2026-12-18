@@ -37,7 +37,7 @@ A continuous world map for the OctoWoW 1.12.1 client. Press **M** to open it.
 
 Skulls mark bosses; point at one for its name and level. They can be turned off in Options. Summoned bosses with no fixed spot, and Gilneas City, have none.
 * **Boats, zeppelins and the tram**: Click a route marker to jump to where it lands.
-* **You and your group**: Your arrow and party or raid dots show, and **Centre** snaps back to you. The map recentres on you each time it opens.
+* **You and your group**: Your arrow and party or raid dots show, also on dungeon, raid and battleground maps (class colours, names on hover, faint on other floors; switch under Types), and **Centre** snaps back to you. The map recentres on you each time it opens.
 * **Zone names and levels**: Names are coloured by faction and show a level range, coloured by difficulty against your level. Each part can be switched off in Options.
 * **Default map**: A button switches to the stock world map. Battlegrounds use it automatically.
 

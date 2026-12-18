@@ -34,12 +34,21 @@ function Map.ReadPlayer()
         if inside == true or inside == 1 then
             local spot = Map.InstancePlayer and Map.InstancePlayer()
             if spot then return spot end
+            -- No position inside: the player is taken to be at the dungeon's door
+            -- on the world, so the map opens there and Centre works.
+            local place = Map.CurrentInstance and Map.CurrentInstance()
+            if place and place.world then
+                return {world = place.world, x = place.x, y = place.y, zone = place.name, instance = true}
+            end
             return nil, "Instance position is unavailable"
         end
     end
     if WorldMapFrame and WorldMapFrame:IsShown() then return nil, "Default map is open" end
     local continent, zone = GetCurrentMapContinent(), GetCurrentMapZone()
     if not continent or continent < 0 then
+        -- Underground the selection can be empty: the world position still places us.
+        local cave = Map.CavePlayer and Map.CavePlayer()
+        if cave then return cave end
         return nil, "Current map selection is unavailable"
     end
 
@@ -60,9 +69,32 @@ function Map.ReadPlayer()
         RestoreSelection(continent, zone)
     end
     if not area or not Map.IsPosition(u, v) then
+        -- Caves answer the zone map with nothing or with the wrong zone: the
+        -- world position, laid through the same transform as the cave pictures, does not.
+        local cave = Map.CavePlayer and Map.CavePlayer(continent == 2 and 0 or (continent == 1 and 1 or nil))
+        if cave then return cave end
         return nil, "Player position unavailable on this map"
     end
     local x, y = Map.Project(area, u, v)
+    -- The map position is coarse; the world position is exact. Believe it while the two
+    -- agree, and always on a cave picture, where the zone map can answer for elsewhere.
+    if Map.WorldSpot then
+        Map.LearnOrder(function(north, west)
+            local wx, wy = Map.NativeSpot(area.world, -west, -north)
+            if not wx then return nil end
+            local perYard = area.world == 0 and Map.eastScale or 1
+            return ((wx - x) / perYard) ^ 2 + ((wy - y) / perYard) ^ 2
+        end)
+        local wx, wy = Map.WorldSpot(area.world)
+        if wx then
+            local perYard = area.world == 0 and Map.eastScale or 1
+            local dx, dy = (wx - x) / perYard, (wy - y) / perYard
+            if dx * dx + dy * dy < 150 * 150 or (Map.InCave and Map.InCave(area.world, wx, wy)) then
+                x, y = wx, wy
+            end
+        end
+    end
+    Map.lastWorld = area.world
     return { world = area.world, x = x, y = y, zone = area.name or area.token }
 end
 

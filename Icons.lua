@@ -339,7 +339,7 @@ if not OpenMapOctoFrame then return end
 local panel = CreateFrame("Frame", nil, OpenMapOctoFrame)
 panel:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -14, -72)
 panel:SetWidth(370)
-panel:SetHeight(22 + 24 * len(places))
+panel:SetHeight(22 + 24 * math.max(len(places), len(quests) + 3))
 panel:SetFrameStrata("FULLSCREEN")
 panel:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -352,6 +352,7 @@ panel:Hide()
 
 local function Check(kind, left, row)
     local key = kind[1]
+    local shown = key == "group" and Map.GroupShown or function() return Map.IconOn(key) end
     local box = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     box:SetWidth(24)
     box:SetHeight(24)
@@ -359,8 +360,8 @@ local function Check(kind, left, row)
     local label = box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     label:SetPoint("LEFT", box, "RIGHT", 2, 0)
     label:SetText(kind[2])
-    box:SetChecked(Map.IconOn(key))
-    box:SetScript("OnShow", function() box:SetChecked(Map.IconOn(key)) end)
+    box:SetChecked(shown())
+    box:SetScript("OnShow", function() box:SetChecked(shown()) end)
     box:SetScript("OnClick", function()
         if type(OpenMapOctoOptions) ~= "table" then OpenMapOctoOptions = {} end
         local ticked = box:GetChecked()
@@ -372,6 +373,27 @@ end
 
 for i, kind in ipairs(quests) do Check(kind, 10, i - 1) end
 for i, kind in ipairs(places) do Check(kind, 190, i - 1) end
+Check({"group", "Party and raid members"}, 10, len(quests))
+Check({"tome", "Dusty Tomes (Dire Maul)"}, 10, len(quests) + 1)
+
+do
+    local box = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    box:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -10 - 24 * (len(quests) + 2))
+    box:SetWidth(24)
+    box:SetHeight(24)
+    local label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("LEFT", box, "RIGHT", 2, 0)
+    label:SetText("Always use the game's map")
+    box:SetScript("OnShow", function() box:SetChecked(Map.UseDefault()) end)
+    box:SetScript("OnClick", function()
+        if type(OpenMapOctoOptions) ~= "table" then OpenMapOctoOptions = {} end
+        OpenMapOctoOptions.defaultMap = box:GetChecked() and true or false
+        if OpenMapOctoOptions.defaultMap then
+            panel:Hide()
+            Map.ShowWorld()
+        end
+    end)
+end
 
 local button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
 button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -344, -35)

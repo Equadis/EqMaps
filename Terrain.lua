@@ -69,6 +69,7 @@ function Map.Terrain(view, show)
     show(Overview(), 1)
     local alpha = Map.TerrainAlpha(view.scale)
     local count = 0
+    local relieved = Map.Option and Map.Option("relief")
     if alpha > 0 then
         local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
         for world = 0, 1 do
@@ -84,15 +85,21 @@ function Map.Terrain(view, show)
                     local key = column * 64 + row
                     local file = tiles[key]
                     if file then
-                        local tile = cache[key]
+                        -- Generated relief (Terrain/Relief) stands in for flat areas; the option turns it off.
+                        local relief = relieved and Map.relief and Map.relief[world][key]
+                        local slot = relief and key + 100000 or key
+                        local tile = cache[slot]
                         if not tile then
                             -- A star marks a tile shipped here, its biome edges blended.
                             local path = "Textures\\Minimap\\" .. file
                             if string.sub(file, 1, 1) == "*" then
                                 path = Map.root .. "Terrain\\Fix\\" .. string.sub(file, 2)
                             end
+                            if relief then
+                                path = Map.root .. "Terrain\\Relief\\" .. world .. "_" .. column .. "_" .. row
+                            end
                             tile = Tile(world, column, row, 1, path, 2)
-                            cache[key] = tile
+                            cache[slot] = tile
                         end
                         count = count + 1
                         near[count] = tile

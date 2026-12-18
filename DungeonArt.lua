@@ -54,17 +54,29 @@ OpenMapOcto.miniCities = {
 }
 -- Floors, lowest first, in Art/Mini as <name>_<n>.
 OpenMapOcto.miniFloors = {
+    BlackFathomDeeps = 2,
     BlackrockDepths = 2,
     BlackrockMountain = 3,
     BlackrockSpire = 7,
-    BlackwingLair = 4,
+    BlackwingLair = 3,
     DireMaulEast = 2,
     DireMaulNorth = 3,
     DireMaulWest = 3,
+    DragonmawRetreat = 3,
     Gnomeregan = 4,
+    Karazhan = 2,
+    KarazhanCrypt = 2,
+    Maraudon = 4,
+    MoltenCore = 2,
+    Naxxramas = 2,
+    Naxxramas2f = 2,
+    Ragefire = 2,
     Scholomance = 4,
     ShadowfangKeep = 7,
+    StormwroughtRuins = 2,
     TheTempleOfAtalHakkar = 3,
+    UpperKarazhan = 2,
+    WailingCaverns = 2,
 }
 -- Where the way into the Black Morass is on its page.
 OpenMapOcto.morassDoor = {944, -483}

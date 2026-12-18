@@ -346,9 +346,11 @@ function M:StyleMinimapShape()
         end
 
         if snap.point and map.SetPoint then
+            local k = self:MinimapZoomFactor()
             map:ClearAllPoints()
             map:SetPoint(snap.point[1], getglobal(snap.point[2]) or UIParent,
-                    snap.point[3], snap.point[4], snap.point[5])
+                    snap.point[3], (snap.point[4] or 0) / k,
+                    (snap.point[5] or 0) / k)
         end
 
         if border then border:Hide() end
@@ -366,8 +368,9 @@ function M:StyleMinimapShape()
 
     if map.SetPoint and snap.point then
         map:ClearAllPoints()
+        local k = self:MinimapZoomFactor()
         map:SetPoint(SQUARE_POINT[1], getglobal(SQUARE_POINT[2]) or UIParent,
-                SQUARE_POINT[3], SQUARE_POINT[4], SQUARE_POINT[5])
+                SQUARE_POINT[3], SQUARE_POINT[4] / k, SQUARE_POINT[5] / k)
     end
 
     if border then
@@ -468,6 +471,8 @@ function M:StyleMinimapFurniturePositions()
 
     local collapse = not self:MinimapHeaderShown()
             and getglobal("MinimapToggleButton")
+
+    self.collapseOnMap = collapse and true or false
 
     if collapse and collapse.SetPoint then
         collapse:ClearAllPoints()
@@ -632,19 +637,166 @@ function M:StyleMinimapGrips(on)
     return true
 end
 local RING_RATIO = 156 / 140
+
+-- The client draws its own dots for a 140 wide minimap. SetWidth enlarges the
+-- terrain and not the dots, which then slide as you move, so the widget stays
+-- 140 and is enlarged by scale.
+function M:MinimapZoomFactor()
+    if not Owns() then return 1 end
+    return self:MinimapSize() / 140
+end
+
+local CHROME = { "MinimapBackdrop", "GameTimeFrame", "MinimapToggleButton",
+        "MinimapZoomIn", "MinimapZoomOut", "MiniMapTracking",
+        "MiniMapMailFrame", "MiniMapBattlefieldFrame", "MiniMapLFGFrame",
+        "MiniMapMeetingStoneFrame", "EqMapsMinimapToggle",
+        "EqMapsMinimapBorder" }
+
+-- The client draws its edge arrows inside the scaled widget, so they are given
+-- a model shrunk by the same amount. One is baked for every 10 of minimap size.
+local CLIENT_ARROW = "Interface\\Minimap\\Rotating-MinimapArrow.mdx"
+function M:StyleMinimapArrows(size)
+    local map = getglobal("Minimap")
+    if not map or not map.SetArrowModel then return false end
+
+    local step = math.floor(size / 10 + 0.5) * 10
+    if step > 260 then step = 260 end
+
+    local model = CLIENT_ARROW
+    if step >= 150 then
+        model = Map.root .. "Art\\Minimap\\arrow-" .. step .. ".mdx"
+    end
+
+    if model == (self.arrowModel or CLIENT_ARROW) then return true end
+
+    -- A file added since the client started does not load until a restart.
+    if not pcall(map.SetArrowModel, map, model) then return false end
+
+    self.arrowModel = model
+    return true
+end
+
+-- Other addons' icons (quest and tracking pins) keep their size too. They are
+-- resized, not scaled: a scale would also scale their offsets and move them.
+function M:KeepMinimapPins()
+    local map = Minimap
+    if not map or not map.GetChildren then return 0 end
+
+    local k = self:MinimapZoomFactor()
+    self.pinSizes = self.pinSizes or {}
+
+    local children = { map:GetChildren() }
+    local kept = 0
+
+    for i = 1, table.getn(children) do
+        local pin = children[i]
+
+        if pin ~= self.minimapToggle and pin.GetObjectType
+                and pin:GetObjectType() == "Button"
+                and pin.GetName and not pin:GetName() then
+            local width, height = pin:GetWidth(), pin:GetHeight()
+            local held = self.pinSizes[pin]
+
+            -- A size we did not set is the owner's own: take it as the new base.
+            if not held or math.abs(width - held.set) > 0.01 then
+                held = { w = width, h = height, set = width }
+                self.pinSizes[pin] = held
+            end
+
+            local want = held.w / k
+
+            if math.abs(width - want) > 0.01 then
+                pin:SetWidth(want)
+                pin:SetHeight(held.h / k)
+                held.set = want
+            end
+
+            kept = kept + 1
+        end
+    end
+
+    return kept
+end
+
+-- Questie's own button hangs off the minimap like the pins, so the enlarged widget
+-- would blow it up and seat it inside the map. It is scaled back, and its ring
+-- radius (which Questie works out in the widget's units) is multiplied up.
+function M:KeepQuestieButton()
+    local mb = QuestieOcto and QuestieOcto.MinimapButton
+    local button = mb and mb.button
+    if not (button and button.SetScale and Minimap) then return end
+    if button.GetParent and button:GetParent() ~= Minimap then return end
+
+    local k = self:MinimapZoomFactor()
+    local module = self
+
+    if not mb.eqMapsWrapped and mb.UpdatePosition then
+        local original = mb.UpdatePosition
+        mb.eqMapsWrapped = true
+        mb.UpdatePosition = function(owner, position)
+            original(owner, position)
+            local b = owner.button
+            if b and b.GetPoint and b.GetParent and b:GetParent() == Minimap then
+                local kk = module:MinimapZoomFactor()
+                local point, relative, relativePoint, x, y = b:GetPoint()
+                if point and kk ~= 1 then
+                    b:SetPoint(point, relative, relativePoint, (x or 0) * kk, (y or 0) * kk)
+                end
+            end
+        end
+    end
+
+    if math.abs((button:GetScale() or 1) - 1 / k) > 0.001 then
+        button:SetScale(1 / k)
+        local db = QuestieOctoGlobalDB and QuestieOctoGlobalDB.minimapButton
+        mb:UpdatePosition(db and db.position)
+    end
+end
+
+-- Buttons and edges hanging off the minimap keep their own size.
+function M:KeepMinimapChrome()
+    local map = getglobal("Minimap")
+    if not map then return false end
+
+    self:RememberMinimapFurniture()
+
+    local k = self:MinimapZoomFactor()
+
+    for i = 1, table.getn(CHROME) do
+        local name = CHROME[i]
+        local frame = getglobal(name)
+
+        if name == "EqMapsMinimapToggle" then frame = self.minimapToggle end
+        if name == "EqMapsMinimapBorder" then frame = self.minimapBorder end
+
+        if frame and frame.SetScale and frame.GetParent
+                and frame:GetParent() == map then
+            local base = self.minimapFurnitureScale
+                    and self.minimapFurnitureScale[name] or 1
+
+            if name == "MinimapToggleButton" and self.collapseOnMap then
+                base = 0.6
+            end
+
+            if not frame.GetScale
+                    or math.abs((frame:GetScale() or 1) - base / k) > 0.001 then
+                frame:SetScale(base / k)
+            end
+        end
+    end
+
+    return true
+end
 function M:StyleMinimapBox()
     local map = getglobal("Minimap")
     if not map or not map.SetWidth then return false end
 
-    local cfg = self:Config()
-    local size = tonumber(cfg.minimapBoxSize) or 140
+    local size = Owns() and self:MinimapSize() or 140
 
-    if not Owns() then size = 140 end
-    if size < 80 then size = 80 end
-    if size > 260 then size = 260 end
-
-    map:SetWidth(size)
-    map:SetHeight(size)
+    map:SetWidth(140)
+    map:SetHeight(140)
+    if map.SetScale then map:SetScale(size / 140) end
+    self:StyleMinimapArrows(size)
 
     local backdrop = getglobal("MinimapBackdrop")
 
@@ -665,6 +817,7 @@ function M:StyleMinimapBox()
         end
     end
 
+    self:KeepMinimapChrome()
     self:ApplyMinimapHeader()
 
     return true
@@ -748,7 +901,7 @@ function M:MinimapOnRight()
 
     if not centre or type(GetScreenWidth) ~= "function" then return true end
 
-    return centre >= (GetScreenWidth() / 2)
+    return centre * self:MinimapZoomFactor() >= (GetScreenWidth() / 2)
 end
 local TRAY_GAP = 6
 function M:PlaceMinimapTray()
@@ -1178,6 +1331,8 @@ function M:RestoreMinimapShape()
     end
 
     if self.minimapBorder then self.minimapBorder:Hide() end
+
+    if map.SetScale then map:SetScale(1) end
 
     local cluster = getglobal("MinimapCluster")
     if cluster and cluster.SetScale then cluster:SetScale(1) end
@@ -1637,7 +1792,7 @@ function M:ApplyMinimapHeader()
     if top and top.Hide then top:Hide() end
     if clock and clock.Hide then clock:Hide() end
 
-    local width = map.GetWidth and map:GetWidth() or 140
+    local width = self:MinimapSize()
 
     self:PlaceMinimapHeader()
     holder:SetWidth(width)
@@ -1956,6 +2111,7 @@ function M:ThinMinimapPins()
 
     local spacing = tonumber(cfg.pinSpacing) or 12
     if spacing < 1 then spacing = 1 end
+    spacing = spacing / self:MinimapZoomFactor()
 
     local pins = self:ForeignMinimapPins()
     local keptX, keptY, dim = {}, {}, {}
@@ -2034,6 +2190,12 @@ function M:RefreshMinimapMarkers()
     local size = tonumber(cfg.playerIconSize) or 13
     if size < 8 then size = 8 end
     if size > 48 then size = 48 end
+
+    local k = self:MinimapZoomFactor()
+    size = size / k
+    self:KeepMinimapChrome()
+    self:KeepMinimapPins()
+    self:KeepQuestieButton()
 
     local radius = Minimap and Minimap.GetWidth and ((Minimap:GetWidth() or 0) / 2) or 0
 
@@ -2159,12 +2321,10 @@ end
 local nextSelect = 0
 
 local function FromWorld(unit)
-    if type(UnitPosition) ~= "function" then return nil end
-    local ok, pa, pb, _, shape = pcall(UnitPosition, "player")
-    local ok2, ua, ub = pcall(UnitPosition, unit)
-    if not (ok and ok2 and type(pa) == "number" and type(ua) == "number") then return nil end
-    if shape ~= nil then return pa - ua, ub - pb end   -- ClassicAPI: west, north
-    return pb - ub, ua - pa                            -- SuperWoW: north, west
+    local pn, pw = Map.NorthWest("player")
+    local un, uw = Map.NorthWest(unit)
+    if not (pn and un) then return nil end
+    return pw - uw, un - pn -- east, north
 end
 
 function M:UnitOffsetYards(unit)
@@ -2174,6 +2334,11 @@ function M:UnitOffsetYards(unit)
     -- position, or keeps the player's frozen, gives an offset that does not
     -- change as you move: the icon rides on the player arrow.
     local east, north = FromWorld(unit)
+    -- the client goes on moving a member it has lost sight of, without end: only
+    -- the server's map position is any good for one of those
+    if (UnitIsVisible and not UnitIsVisible(unit)) or (UnitIsConnected and not UnitIsConnected(unit)) then
+        east, north = nil, nil
+    end
     local mapEast, mapNorth
     if Map.UnitOffset then
         local now = GetTime()
@@ -2188,7 +2353,8 @@ function M:UnitOffsetYards(unit)
         if dx * dx + dy * dy > 30 * 30 then return mapEast, mapNorth end
         return east, north
     end
-    if east then return east, north end
+    -- nothing to check it against: a member further than you can see has run away
+    if east and east * east + north * north <= 250 * 250 then return east, north end
     return mapEast, mapNorth
 end
 

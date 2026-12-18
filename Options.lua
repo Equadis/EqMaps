@@ -69,7 +69,7 @@ if not OpenMapOctoFrame then return end
 local panel = CreateFrame("Frame", nil, OpenMapOctoFrame)
 panel:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -14, -72)
 panel:SetWidth(450)
-panel:SetHeight(328)
+panel:SetHeight(356)
 panel:SetFrameStrata("FULLSCREEN")
 panel:SetBackdrop({
     bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
@@ -104,10 +104,16 @@ local function Check(key, text, offset, left, get, set)
     return box
 end
 
+Check("relief", "Generated terrain relief", 151, nil, nil, function(on)
+    if type(OpenMapOctoOptions) ~= "table" then OpenMapOctoOptions = {} end
+    OpenMapOctoOptions.relief = on
+    Map.Redraw()
+end)
 Check("faction", "Colour names by faction", 11)
 Check("levels", "Show level ranges", 39)
 Check("dungeons", "Show dungeon icons", 67)
 Check("raids", "Show raid icons", 95)
+Check("pvp", "Show PvP portals (red)", 319)
 Check("transports", "Show boats, zeppelins, tram", 123)
 Check("bosses", "Show boss skulls", 179)
 Check("wayArrow", "Waypoint arrow", 207)

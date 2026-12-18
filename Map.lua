@@ -155,7 +155,7 @@ local function Prepare()
     end
     -- Labels, the player marker and floor buttons stay above every map layer.
     top:SetFrameLevel(base:GetFrameLevel() + built.highest + 1)
-    me:SetFrameLevel(top:GetFrameLevel() + 8)
+    me:SetFrameLevel(top:GetFrameLevel() + 11)
     words:SetFrameLevel(top:GetFrameLevel() + 60)
 end
 local labelPool, placed, placedCount = {}, {}, 0
@@ -209,10 +209,12 @@ local paint = {
 -- SetAlpha is avoided: it would flatten a gradient left on a pooled texture.
 local function Shade(texture, draw)
     local first, second = draw.a0 * draw.alpha, draw.a1 * draw.alpha
-    if texture.c_first == first and texture.c_second == second and texture.c_grad == draw.grad then return end
-    texture.c_first, texture.c_second, texture.c_grad = first, second, draw.grad
+    local light = draw.bright or 1
+    if texture.c_first == first and texture.c_second == second and texture.c_grad == draw.grad
+       and texture.c_light == light then return end
+    texture.c_first, texture.c_second, texture.c_grad, texture.c_light = first, second, draw.grad, light
     if not draw.grad then
-        texture:SetVertexColor(1, 1, 1, first)
+        texture:SetVertexColor(light, light, light, first)
     elseif not texture.SetGradientAlpha then
         texture:SetVertexColor(1, 1, 1, (first + second) / 2)
     elseif draw.grad == "VERTICAL" then
@@ -257,7 +259,7 @@ local function Acquire(tile)
     end
     texture:SetTexture(tile.file)
     texture.c_x, texture.c_y, texture.c_w, texture.c_h, texture.c_u0, texture.c_u1, texture.c_v0, texture.c_v1 = nil
-    texture.c_first, texture.c_second, texture.c_grad = nil
+    texture.c_first, texture.c_second, texture.c_grad, texture.c_light = nil
     texture.c_live, texture.slot = false, false
     tile.texture = texture
     return texture
@@ -313,7 +315,7 @@ local function Paint(budget)
     return left
 end
 
-local function AddTiles(tiles, alpha, limit)
+local function AddTiles(tiles, alpha, limit, bright)
     local previous = paint.count
     for _, tile in ipairs(tiles) do
         local x, y = WorldToScreen(tile.x, tile.y)
@@ -337,7 +339,7 @@ local function AddTiles(tiles, alpha, limit)
             local draw = tile.draw
             if not draw then draw = {} tile.draw = draw end
             draw.x, draw.y, draw.w, draw.h = l, t, bw, bh
-            draw.alpha, draw.a0, draw.a1, draw.grad = alpha, a0, a1, tile.grad
+            draw.alpha, draw.a0, draw.a1, draw.grad, draw.bright = alpha, a0, a1, tile.grad, bright
             draw.u0, draw.u1 = u0 + tile.u0, u1 + tile.u0
             draw.v0, draw.v1 = v0 + tile.v0, v1 + tile.v0
             -- An inside map's tiles can also come round as zone tiles.
@@ -542,6 +544,37 @@ end
 -- each sea, at the middle of those spots, shown on the far views where the zone
 -- names do not carry them.
 local seaPool, seaList = {}, nil
+Map.seaMoves = {
+    ["South Seas1"] = {-3600, 2200},     -- off Tel'Abim, to its west and south
+    ["South Seas0"] = {3800, 1600},      -- off Gillijim's Isle, to its east and south
+    ["The Veiled Sea1"] = {-4200, -1500}, -- out past Teldrassil's waters
+    ["The Forbidding Sea0"] = {-900, 0}, -- off the eastern kingdoms' east coast
+}
+-- Which way is open water from each name's coast: {east, south}, pointing away from land.
+Map.seaPush = {
+    ["South Seas1"] = {-0.5, 1},
+    ["South Seas0"] = {0.6, 1},
+    ["The Veiled Sea1"] = {-1, -0.3},
+    ["The Forbidding Sea0"] = {1, 0},
+}
+
+-- True when any terrain tile lies within `reach` tiles of the point: land, or its coast.
+local function NearLand(world, x, y, reach)
+    local tiles = Map.terrain and Map.terrain.tiles and Map.terrain.tiles[world]
+    if not tiles then return false end
+    local k, ox, oy = 1, 0, 0
+    if world == 0 then k, ox, oy = Map.eastScale, Map.eastX, Map.eastLift end
+    local size = 533.3333 * k
+    local c = math.floor((x - ox) / size) + 32
+    local r = math.floor((y - oy) / size) + 32
+    for dc = -reach, reach do
+        for dr = -reach, reach do
+            if tiles[(c + dc) * 64 + (r + dr)] then return true end
+        end
+    end
+    return false
+end
+
 function Map.SeaLabels()
     if seaList then return seaList end
     local spots = {}
@@ -574,9 +607,20 @@ function Map.SeaLabels()
                 if not at or abs(spot.y - mid) < abs(at.y - mid) then at = spot end
             end
         end
-        -- The spots lie on the coast; the name goes out over the water.
-        local out = 0 -- names stand where the data puts them, never nudged
-        insert(seaList, {name = list.name, x = at.x + out, y = at.y})
+        -- The spots lie on the coast; each name is moved out over open water,
+        -- clear of the islands: {east, south} in map units.
+        local move = Map.seaMoves[key] or {0, 0}
+        local sx2, sy2 = at.x + move[1], at.y + move[2]
+        -- Then on out until no land is within five tiles, so no name touches an island.
+        local push, world = Map.seaPush[key], tonumber(string.sub(key, -1))
+        if push and world then
+            local steps = 0
+            while steps < 40 and NearLand(world, sx2, sy2, 5) do
+                sx2, sy2 = sx2 + push[1] * 400, sy2 + push[2] * 400
+                steps = steps + 1
+            end
+        end
+        insert(seaList, {name = list.name, x = sx2, y = sy2})
     end
     sort(seaList, function(a, b) return a.name < b.name end)
     return seaList
@@ -596,7 +640,10 @@ local function SeaNames(minimap)
                     label:SetShadowOffset(1, -1)
                     seaPool[used + 1] = label
                 end
-                Sized(label, 20)
+                -- Grows with the zoom, and gives way to the zone names as they take over.
+                local size = math.floor(Map.Clamp(11 + view.scale * 170, 12, 26) + 0.5)
+                Sized(label, size)
+                label:SetAlpha(Map.Clamp((Map.placeFrom[3] - view.scale) / (Map.placeFrom[3] * 0.35), 0, 1))
                 if label.shownName ~= sea.name then
                     label.shownName = sea.name
                     label:SetText(sea.name)
@@ -682,9 +729,14 @@ local function Dot(index)
     return dot
 end
 
+-- The "Party and raid members" switch under Types; every map's markers obey it.
+function Map.GroupShown()
+    return not (type(OpenMapOctoOptions) == "table" and OpenMapOctoOptions.icon_group == false)
+end
+
 local function UpdateGroup()
     local used = 0
-        for _, member in ipairs(group) do
+        for _, member in ipairs(Map.GroupShown() and group or {}) do
             local x, y = WorldToScreen(member.x, member.y)
             if x > 8 and x < view.w - 8 and y > 8 and y < view.h - 8 then
                 used = used + 1
@@ -695,7 +747,7 @@ local function UpdateGroup()
                     dot.c_class = class
                     dot.icon:SetTexture(Map.root .. "Icons\\Class\\" .. class)
                 end
-                dot:SetFrameLevel(top:GetFrameLevel() + 7)
+                dot:SetFrameLevel(top:GetFrameLevel() + 10)
                 dot:ClearAllPoints()
                 dot:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
                 dot:Show()
@@ -712,6 +764,7 @@ local function UpdatePlayer()
         if x > 12 and x < view.w - 12 and y > 12 and y < view.h - 12 then
             marker:ClearAllPoints()
             marker:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+            me:SetFrameLevel(top:GetFrameLevel() + 11)
             Turn()
             marker:Show()
         end
@@ -726,14 +779,16 @@ end
 
 -- Dungeon inside maps, drawn over the world.
 local function Interior()
-    if not Map.Inside then return end
-    local x, y = Cursor()
-    if not (x > 0 and y > 0 and x < view.w and y < view.h) then x, y = view.w / 2, view.h / 2 end
-    local tiles, alpha = Map.Inside(view, view.x + (x - view.w / 2) / view.scale,
-                                    view.y + (y - view.h / 2) / view.scale, built.highest)
-    if tiles then AddTiles(tiles, alpha, detailLimit + 100) end
+    -- Map.Inside lives in Dungeons.lua, which is switched off: caves must not wait for it.
+    if Map.Inside then
+        local x, y = Cursor()
+        if not (x > 0 and y > 0 and x < view.w and y < view.h) then x, y = view.w / 2, view.h / 2 end
+        local tiles, alpha = Map.Inside(view, view.x + (x - view.w / 2) / view.scale,
+                                        view.y + (y - view.h / 2) / view.scale, built.highest)
+        if tiles then AddTiles(tiles, alpha, detailLimit + 100) end
+    end
     if Map.Caves then
-        Map.Caves(view, built.highest - 1, function(list, shade) AddTiles(list, shade, detailLimit + 100) end)
+        Map.Caves(view, built.highest - 1, function(list, shade, bright) AddTiles(list, shade, detailLimit + 100, bright) end)
     end
 end
 
@@ -869,14 +924,16 @@ local function Poll()
     UpdatePlayer()
 end
 
-center = Button("Centre", 68, 110, function()
+local function CentreOnPlayer()
     Poll()
     if not player then return end
     local near = Map.Fit(Data.worlds[player.world], view.w, view.h) * 5
     SetView(player.x, player.y, max(view.scale, near))
     Draw()
     Save()
-end)
+end
+Map.CentreOnPlayer = CentreOnPlayer
+center = Button("Centre", 68, 110, CentreOnPlayer)
 
 -- The M key and the minimap button both call ToggleWorldMap, which this addon
 -- takes over. The function it replaces is kept for the default map.
@@ -892,6 +949,44 @@ local function ToggleDefault()
         HideUIPanel(WorldMapFrame)
     else
         ShowUIPanel(WorldMapFrame)
+    end
+end
+
+-- "Always use the game's map": the map key opens the painted default map.
+function Map.UseDefault()
+    return type(OpenMapOctoOptions) == "table" and OpenMapOctoOptions.defaultMap == true
+end
+
+-- The way back, on the game's map itself.
+local back
+function Map.SyncDefaultButton()
+    if not (WorldMapFrame and WorldMapButton) then return end
+    if not back then
+        if not Map.UseDefault() then return end
+        back = CreateFrame("Button", "EqMapsBackButton", WorldMapFrame, "UIPanelButtonTemplate")
+        back:SetPoint("TOPRIGHT", WorldMapButton, "TOPRIGHT", -4, -4)
+        back:SetWidth(80)
+        back:SetHeight(24)
+        back:SetFrameLevel(WorldMapButton:GetFrameLevel() + 10)
+        back:SetText("EqMaps")
+        back:SetScript("OnClick", function()
+            OpenMapOctoOptions.defaultMap = false
+            back:Hide()
+            HideUIPanel(WorldMapFrame)
+            if not frame:IsShown() then Map.Toggle() end
+        end)
+    end
+    if Map.UseDefault() then back:Show() else back:Hide() end
+end
+
+-- Leaving a dungeon's map lands on the world map, whichever one is in use.
+function Map.ShowWorld()
+    if Map.UseDefault() then
+        frame:Hide()
+        if WorldMapFrame and not WorldMapFrame:IsShown() then ToggleDefault() end
+        Map.SyncDefaultButton()
+    elseif not frame:IsShown() then
+        Map.Toggle()
     end
 end
 
@@ -948,6 +1043,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     local now = GetTime()
     if now >= nextPoll then
         Poll()
+        if Map.WatchInterior then Map.WatchInterior() end
         nextPoll = now + 0.25
     end
     if player then Turn() end
@@ -1038,9 +1134,13 @@ function Map.Toggle()
     if player then center:Enable() else center:Disable() end
     nextPoll = GetTime() + 0.25
     Draw()
+    -- standing in a building, its own plan opens over the world
+    if Map.ShowInterior then Map.ShowInterior() end
 end
 
 local function InBattleground()
+    -- Winter Veil Vale is a world of its own that the continent map cannot show.
+    if Map.battlegrounds and GetRealZoneText and Map.battlegrounds[GetRealZoneText() or ""] then return true end
     if not IsInInstance then return false end
     local _, kind = IsInInstance()
     return kind == "pvp"
@@ -1050,11 +1150,13 @@ local function OnMapKey()
     -- A replaced function may call back into this one.
     if passing then
         if stockToggle then stockToggle() end
-    elseif Map.ToggleBattleground and (InBattleground() or (OpenMapOctoBattleground and OpenMapOctoBattleground:IsShown()))
-           and Map.ToggleBattleground() then
+    elseif Map.ToggleInstance and Map.ToggleInstance() then
         return
-    elseif not frame:IsShown() and (InBattleground() or (WorldMapFrame and WorldMapFrame:IsShown())) then
+    elseif Map.ToggleBattleground and InBattleground() and Map.ToggleBattleground() then
+        return
+    elseif not frame:IsShown() and (Map.UseDefault() or InBattleground() or (WorldMapFrame and WorldMapFrame:IsShown())) then
         ToggleDefault()
+        Map.SyncDefaultButton()
     else
         Map.Toggle()
     end
@@ -1064,7 +1166,10 @@ end
 -- change, so it is checked every frame and taken back.
 local keeper, entered = CreateFrame("Frame"), false
 keeper:RegisterEvent("PLAYER_ENTERING_WORLD")
-keeper:SetScript("OnEvent", function() entered = true end)
+keeper:SetScript("OnEvent", function()
+    entered = true
+    Map.SyncDefaultButton()
+end)
 keeper:SetScript("OnUpdate", function()
     if entered and ToggleWorldMap ~= OnMapKey then
         replacedToggle = ToggleWorldMap

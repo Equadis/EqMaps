@@ -1,0 +1,7 @@
+-- Generated terrain relief tiles (Terrain/Relief), made from the client's own ADT terrain.
+-- Delete this file's entries, or untick the option, to return to the original minimap tiles.
+local Map = OpenMapOcto
+Map.relief = {
+    [0] = {[2168] = true, [2223] = true, [2224] = true, [2232] = true, [2285] = true, [2287] = true, [2288] = true, [2289] = true, [2295] = true, [2296] = true, [2347] = true, [2353] = true, [2359] = true, [2416] = true, [2417] = true, [2422] = true, [2423] = true, [2477] = true, [2478] = true, [2479] = true, [2480] = true, [2486] = true, [2487] = true, [2540] = true, [2541] = true, [2542] = true, [2543] = true, [2544] = true, [2545] = true, [2603] = true, [2604] = true, [2605] = true, [2606] = true, [2607] = true, [2608] = true, [2609] = true, [2669] = true, [2670] = true, [2673] = true},
+    [1] = {[1829] = true, [1830] = true, [1831] = true, [1833] = true, [1834] = true, [1835] = true, [1894] = true, [1895] = true, [1896] = true, [1956] = true, [1957] = true, [1958] = true, [1959] = true, [1960] = true, [1962] = true, [1963] = true, [2020] = true, [2021] = true, [2022] = true, [2026] = true, [2086] = true, [2087] = true, [2090] = true, [2091] = true, [2150] = true, [2151] = true, [2154] = true, [2155] = true, [2214] = true, [2215] = true, [2218] = true, [2219] = true, [2282] = true, [2283] = true, [2345] = true, [2346] = true, [2347] = true, [2409] = true, [2410] = true, [2411] = true, [2475] = true, [2537] = true, [2601] = true},
+}

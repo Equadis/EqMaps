@@ -76,7 +76,8 @@ local last
 local function Player()
     Zones()
     local at = Map.ReadPlayer()
-    if at then
+    -- (the dungeon door the map falls back on is not where you are)
+    if at and not at.instance then
         last = at
         return at
     end
@@ -212,7 +213,10 @@ local function MiniDot(east, south)
     local width = Minimap:GetWidth()
     if not across or not width or width <= 0 then dot:Hide() return end
     local x, y = east * width / across, -south * width / across
-    local rim, away = width / 2 - 8, sqrt(x * x + y * y)
+    local k = Minimap.GetScale and Minimap:GetScale() or 1
+    dot:SetWidth(16 / k)
+    dot:SetHeight(16 / k)
+    local rim, away = width / 2 - 8 / k, sqrt(x * x + y * y)
     if away > rim then x, y = x * rim / away, y * rim / away end
     dot:ClearAllPoints()
     dot:SetPoint("CENTER", Minimap, "CENTER", x, y)

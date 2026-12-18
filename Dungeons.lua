@@ -35,10 +35,10 @@ local karazhan = {{"Karazhan", "Lower"}, {"UpperKarazhan", "Upper 1"}, {"UpperKa
 -- {zone, u, v, name, levels, pages, first page shown}
 local list = {
     {"Ashenvale", 0.1635, 0.1094, "Blackfathom Deeps", "24-32", Pages("BlackFathomDeeps", 1)},
-    {"Tanaris", 0.66, 0.49, "The Black Morass", "58-60", Pages("BlackMorass", 2)},
-    {"Ashenvale", 0.51, 0.78, "The Crescent Grove", "32-38", Pages("CrescentGrove", 1)},
-    {"Feralas", 0.648, 0.303, "Dire Maul East", "55-58", Pages("DireMaulEast", 1)},
-    {"Feralas", 0.624, 0.249, "Dire Maul North", "57-60", Pages("DireMaulNorth", 1)},
+    {"Tanaris", 0.646, 0.504, "The Black Morass", "58-60", Pages("BlackMorass", 2)},
+    {"Ashenvale", 0.515, 0.776, "The Crescent Grove", "32-38", Pages("CrescentGrove", 1)},
+    {"Feralas", 0.649, 0.294, "Dire Maul East", "55-58", Pages("DireMaulEast", 1)},
+    {"Feralas", 0.629, 0.249, "Dire Maul North", "57-60", Pages("DireMaulNorth", 1)},
     {"Feralas", 0.604, 0.311, "Dire Maul West", "57-60", Pages("DireMaulWest", 1)},
     {"Desolace", 0.305, 0.5451, "Maraudon", "46-55", Pages("Maraudon", 1)},
     {"Desolace", 0.3593, 0.6458, "Maraudon (orange)", "46-55", Pages("Maraudon", 1)},
@@ -54,10 +54,10 @@ local list = {
     {"Azshara", 0.3214, 0.1813, "Timbermaw Hold", "60 raid", Pages("Timbermaw", 1)},
 
     {"Burning Steppes", 0.30, 0.30, "Blackrock Mountain", "interior", Pages("BlackrockMountain", 1)},
-    {"Burning Steppes", 0.305, 0.335, "Blackrock Depths", "52-60", depths},
-    {"Burning Steppes", 0.335, 0.295, "Blackrock Spire", "55-60", Pages("BlackrockSpire", 7, "BRS")},
-    {"Burning Steppes", 0.275, 0.295, "Molten Core", "60 raid", Named("MoltenCore", "Molten Core")},
-    {"Burning Steppes", 0.305, 0.255, "Blackwing Lair", "60 raid", Pages("BlackwingLair", 4, "BWL")},
+    {"Burning Steppes", 0.229, 0.074, "Blackrock Depths", "52-60", depths},
+    {"Burning Steppes", 0.332, 0.249, "Blackrock Spire", "55-60", Pages("BlackrockSpire", 7, "BRS")},
+    {"Burning Steppes", 0.262, 0.246, "Molten Core", "60 raid", Named("MoltenCore", "Molten Core")},
+    {"Burning Steppes", 0.325, 0.324, "Blackwing Lair", "60 raid", Pages("BlackwingLair", 4, "BWL")},
     {"Westfall", 0.3804, 0.7751, "The Deadmines", "17-24", Pages("TheDeadmines", 1)},
     {"Gilneas", 0.2777, 0.3021, "Gilneas City", "43-49", Pages("GilneasCity", 1)},
     {"Dun Morogh", 0.2136, 0.3715, "Gnomeregan", "29-38", Pages("Gnomeregan", 4)},
@@ -66,23 +66,34 @@ local list = {
     {"Deadwind Pass", 0.3915, 0.721, "Karazhan Crypt", "58-60", Pages("KarazhanCrypt", 1)},
     {"Deadwind Pass", 0.46, 0.70, "Karazhan", "58-60 raid", karazhan},
     {"Tirisfal Glades", 0.86, 0.31, "Scarlet Monastery", "26-45", Pages("ScarletMonastery", 4, "Wing")},
-    {"Western Plaguelands", 0.69, 0.74, "Scholomance", "58-60", Pages("Scholomance", 4)},
-    {"Silverpine Forest", 0.44, 0.67, "Shadowfang Keep", "22-30", Pages("ShadowfangKeep", 7)},
+    {"Western Plaguelands", 0.69, 0.727, "Scholomance", "58-60", Pages("Scholomance", 4)},
+    {"Silverpine Forest", 0.446, 0.677, "Shadowfang Keep", "22-30", Pages("ShadowfangKeep", 7)},
     {"Stormwind City", 0.51, 0.675, "The Stockade", "24-31", Pages("TheStockade", 1)},
     {"Stormwind City", 0.63, 0.58, "Stormwind Vault", "60", Pages("StormwindVault", 1)},
     {"Elwynn Forest", 0.29, 0.61, "Stormwind Vault (Horde)", "60", Pages("StormwindVault", 1)},
-    {"Eastern Plaguelands", 0.31, 0.14, "Stratholme", "58-60", Pages("Stratholme", 1)},
-    {"Eastern Plaguelands", 0.47, 0.24, "Stratholme (back)", "58-60", Pages("Stratholme", 1)},
-    {"Swamp of Sorrows", 0.701, 0.55, "The Sunken Temple", "50-60", Pages("TheTempleOfAtalHakkar", 3)},
-    {"Badlands", 0.3989, 0.13, "Uldaman", "41-51", Pages("Uldaman", 1)},
+    {"Eastern Plaguelands", 0.313, 0.158, "Stratholme", "58-60", Pages("Stratholme", 1)},
+    {"Eastern Plaguelands", 0.484, 0.218, "Stratholme (back)", "58-60", Pages("Stratholme", 1)},
+    {"Swamp of Sorrows", 0.7, 0.529, "The Sunken Temple", "50-60", Pages("TheTempleOfAtalHakkar", 3)},
+    {"Badlands", 0.352, 0.099, "Uldaman", "41-51", Pages("Uldaman", 1)},
     {"Badlands", 0.657, 0.438, "Uldaman (back)", "41-51", Pages("Uldaman", 1)},
     {"Wetlands", 0.7183, 0.5617, "Dragonmaw Retreat", "27-33", Pages("DragonmawRetreat", 1)},
-    {"Balor", 0.57, 0.598, "Stormwrought Ruins", "35-41", Pages("StormwroughtRuins", 1)},
-    {"Balor", 0.561, 0.846, "Stormwrought Ruins (back)", "35-41", Pages("StormwroughtRuins", 1)},
+    {"Balor", 0.589, 0.603, "Stormwrought Ruins", "35-41", Pages("StormwroughtRuins", 1)},
+    {"Balor", 0.559, 0.823, "Stormwrought Ruins (back)", "35-41", Pages("StormwroughtRuins", 1)},
     {"Stranglethorn Vale", 0.542, 0.176, "Zul'Gurub", "60 raid", Pages("ZulGurub", 1)},
     {"Eastern Plaguelands", 0.40, 0.28, "Naxxramas", "60 raid", Pages("Naxxramas", 2)},
 }
 Map.dungeonList = list
+
+-- The big names: their caves show from a farther-out zoom than ordinary caves
+-- (Caves.lua), and their markers are placed first so a neighbour never hides them.
+-- Every raid is major as well.
+local majorNames = {
+    ["Blackrock Mountain"] = true, ["Blackrock Depths"] = true, ["Blackrock Spire"] = true,
+    ["Maraudon"] = true, ["Maraudon (orange)"] = true, ["Uldaman"] = true, ["Uldaman (back)"] = true,
+    ["Gnomeregan"] = true, ["Stratholme"] = true, ["Stratholme (back)"] = true, ["Scholomance"] = true,
+    ["The Sunken Temple"] = true, ["Dire Maul East"] = true, ["Dire Maul North"] = true,
+    ["Dire Maul West"] = true, ["The Black Morass"] = true,
+}
 
 local function Wing(token, label) return {{token, label}} end
 local maraudon, gnomeregan = Pages("Maraudon", 1), Pages("Gnomeregan", 4)
@@ -176,6 +187,34 @@ local function Entrance(art, place)
     return doors[entranceOf[art] or ""]
 end
 
+-- The way out on a dungeon's own page, in page pixels, for the dungeon window's portal.
+-- Only the client's own triggers: a page with none gets no pin.
+function Map.InstanceDoor(token, place)
+    local exits = OpenMapOcto.dungeonExits
+    if not exits then return nil end
+    local door = place and exits[place.name]
+    if door == nil then door = exits[token] end
+    if door then return door[1], door[2] end
+end
+
+-- Every way out on a page: a dungeon entered from two sides shows both,
+-- "Maraudon" and "Maraudon (orange)" alike.
+function Map.InstanceDoors(token, place)
+    local doors = {}
+    local x, y = Map.InstanceDoor(token, place)
+    if not x then return doors end
+    table.insert(doors, {x, y})
+    local stem = token .. "("
+    for name, door in pairs(OpenMapOcto.dungeonExits) do
+        local plain = string.gsub(name, " ", "")
+        local same = name == token or string.sub(plain, 1, string.len(stem)) == stem
+        if door and same and (door[1] ~= x or door[2] ~= y) then
+            table.insert(doors, {door[1], door[2]})
+        end
+    end
+    return doors
+end
+
 local function MiniPages(place, x, y, world)
     local pages, rects, seen, first = {}, {}, {}, 1
     for i, page in ipairs(place.pages) do
@@ -256,13 +295,26 @@ local function Places()
     built = places
     local zones = {}
     for _, area in pairs(Data.zones) do zones[area.name] = area end
+    -- doors in caves stand on the game's own trigger
+    local snapped, points = {}, {}
     for _, entry in ipairs(list) do
         local area = zones[entry[1]]
         if area then
             local x, y = Map.Project(area, entry[2], entry[3])
-            local place = {x = x, y = y, name = entry[4], levels = entry[5], pages = entry[6],
+            snapped[entry] = {world = area.world, x = x, y = y}
+            insert(points, snapped[entry])
+        end
+    end
+    if Map.SnapPortals then Map.SnapPortals(points) end
+    for _, entry in ipairs(list) do
+        local area = zones[entry[1]]
+        if area then
+            local x, y = Map.Project(area, entry[2], entry[3])
+            x, y = snapped[entry].x, snapped[entry].y
+            local place = {x = x, y = y, world = area.world, name = entry[4], levels = entry[5], pages = entry[6], source = entry[6],
                            first = entry[7] or 1, raid = string.find(entry[5], "raid") ~= nil,
                            interior = entry[4] == "Blackrock Mountain",
+                           major = majorNames[entry[4]] or string.find(entry[5], "raid") ~= nil,
                            rect = {x = x - 120, y = y - 80, w = 240, h = 160}, cache = {}}
             insert(places, place)
             -- A second door only marks the place.
@@ -281,6 +333,7 @@ local function Places()
     end
     return places
 end
+Map.DungeonPlaces = Places
 
 -- Dungeon markers show at every zoom.
 function Map.EntranceAlpha(scale)
@@ -627,6 +680,8 @@ function Map.ResetPicture()
 end
 
 function Map.StepFloor(delta)
+    -- a leveled cave on the world map steps its own levels
+    if Map.StepCaveLevel and Map.StepCaveLevel(delta) then return true end
     if look then
         if shownCount == 0 then return false end
         local x, y = Map.CursorWorld()
@@ -648,6 +703,8 @@ function Map.StepFloor(delta)
 end
 
 function Map.Inside(view, x, y, level)
+    -- with the dungeon viewer (Instances.lua) nothing opens on the world
+    if Map.dungeonViewer then return nil end
     for i = table.getn(opened), 1, -1 do table.remove(opened, i) end
     return MiniInside(view, x, y, level)
 end
@@ -659,6 +716,10 @@ local pins = {}
 -- map takes the view to that map, where the portals are.
 function Map.ClickPlace(place)
     if not place then return end
+    if Map.dungeonViewer and Map.ClickInstance then
+        Map.ClickInstance(place)
+        return
+    end
     if place.rects and place.units == nil then Units() end
     local unit = place.units and place.units[1]
     if unit then
@@ -696,8 +757,14 @@ local function Pin(index)
             local place = pin.place
             GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
             GameTooltip:SetText(place.name)
-            GameTooltip:AddLine("Level " .. place.levels, 1, 1, 1)
-            GameTooltip:AddLine("Click to open or close", 0.6, 0.8, 1)
+            if place.raid then
+                GameTooltip:AddLine("Raid", 1, 0.5, 0.25)
+                GameTooltip:AddLine(string.gsub(place.levels, " ?raid", ""), 1, 1, 1)
+            else
+                GameTooltip:AddLine("Dungeon", 0.6, 0.8, 1)
+                GameTooltip:AddLine("Level " .. place.levels, 1, 1, 1)
+            end
+            GameTooltip:AddLine(Map.dungeonViewer and "Click to open the dungeon map" or "Click to open or close", 0.6, 0.8, 1)
             GameTooltip:Show()
         end)
         pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -710,6 +777,89 @@ local function Pin(index)
         pins[index] = pin
     end
     return pin
+end
+
+-- Red portals: where the battlegrounds are entered. Fractions of the zone's map
+-- as Atlas-CFM marks them. {zone, u, v, name, levels, faction}
+local PVP = OpenMapOcto.root .. "Icons\\pvp-portal"
+local pvpList = {
+    {"Ashenvale", 0.61, 0.83, "Warsong Gulch", "1-60", "Alliance"},
+    {"The Barrens", 0.47, 0.08, "Warsong Gulch", "1-60", "Horde"},
+    {"Arathi Highlands", 0.45, 0.46, "Arathi Basin", "20-60", "Alliance"},
+    {"Arathi Highlands", 0.73, 0.29, "Arathi Basin", "20-60", "Horde"},
+    {"Alterac Mountains", 0.39, 0.81, "Alterac Valley", "51-60", "Alliance"},
+    {"Alterac Mountains", 0.638, 0.59, "Alterac Valley", "51-60", "Horde"},
+}
+local pvpPlaces, pvpPins = nil, {}
+
+function Map.PvpPlaces()
+    if pvpPlaces then return pvpPlaces end
+    pvpPlaces = {}
+    local zones = {}
+    for _, area in pairs(Data.zones) do zones[area.name] = area end
+    for _, entry in ipairs(pvpList) do
+        local area = zones[entry[1]]
+        if area then
+            local x, y = Map.Project(area, entry[2], entry[3])
+            insert(pvpPlaces, {x = x, y = y, world = area.world, name = entry[4],
+                               levels = entry[5], faction = entry[6]})
+        end
+    end
+    return pvpPlaces
+end
+
+local function PvpPin(index)
+    local pin = pvpPins[index]
+    if not pin then
+        pin = CreateFrame("Button", nil, Map.top)
+        pin:SetWidth(18)
+        pin:SetHeight(18)
+        pin:EnableMouse(true)
+        pin.on = false
+        pin.icon = pin:CreateTexture(nil, "ARTWORK")
+        pin.icon:SetAllPoints(pin)
+        pin.icon:SetTexture(PVP)
+        pin:SetScript("OnEnter", function()
+            local place = pin.place
+            GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+            GameTooltip:SetText(place.name, 1, 0.3, 0.25)
+            GameTooltip:AddLine("Battleground entrance - " .. place.faction, 1, 1, 1)
+            GameTooltip:AddLine("Level " .. place.levels, 1, 1, 1)
+            GameTooltip:AddLine("Click to open the battleground map", 0.6, 0.8, 1)
+            GameTooltip:Show()
+        end)
+        pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        pin:RegisterForClicks("LeftButtonUp")
+        pin:SetScript("OnClick", function()
+            if Map.OpenBattlegroundMap then Map.OpenBattlegroundMap(pin.place.name) end
+        end)
+        pin:RegisterForDrag("LeftButton")
+        pin:SetScript("OnDragStart", function() Map.StartDrag() end)
+        pin:SetScript("OnDragStop", function() Map.StopDrag() end)
+        pvpPins[index] = pin
+    end
+    return pin
+end
+
+function Map.DrawPvpPortals(toScreen, view)
+    local used = 0
+    if not Map.Option or Map.Option("pvp") then
+        for _, place in ipairs(Map.PvpPlaces()) do
+            local x, y = toScreen(place.x, place.y)
+            if x > 9 and x < view.w - 9 and y > 9 and y < view.h - 9 then
+                used = used + 1
+                local pin = PvpPin(used)
+                pin.place = place
+                pin:SetFrameLevel(Map.top:GetFrameLevel() + 6)
+                pin:ClearAllPoints()
+                pin:SetPoint("CENTER", Map.canvas, "TOPLEFT", x, -y)
+                if not pin.on then pin.on = true pin:Show() end
+            end
+        end
+    end
+    for i = used + 1, len(pvpPins) do
+        if pvpPins[i].on then pvpPins[i].on = false pvpPins[i]:Hide() end
+    end
 end
 
 -- Boss skulls. Zul'Gurub, Zul'Farrak and the Ruins of Ahn'Qiraj have no
@@ -746,13 +896,7 @@ local function Skull(index)
         pin.icon:SetAllPoints(pin)
         pin.icon:SetTexture(SKULL)
         pin:SetScript("OnEnter", function()
-            GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-            for i, boss in ipairs(pin.bosses) do
-                if i == 1 then GameTooltip:SetText(boss[1]) else GameTooltip:AddLine(boss[1], 1, 0.82, 0) end
-                local level = boss[4] == "63" and "??" or boss[4]
-                GameTooltip:AddLine("Level " .. level, 1, 1, 1)
-            end
-            GameTooltip:Show()
+            Map.BossTooltip(pin, pin.bosses)
         end)
         pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
         pin:RegisterForDrag("LeftButton")
@@ -842,12 +986,19 @@ Map.areaNames = areaNames
 function Map.DrawDungeons(toScreen, view)
     DrawBosses(toScreen, view)
     DrawAreas(toScreen, view)
+    Map.DrawPvpPortals(toScreen, view)
     local used, spots = 0, {}
     local mini = Map.Minimap and Map.Minimap()
     if mini then Map.DungeonUnits() end
-        for _, place in ipairs(Places()) do
+        -- the major places claim their spots first
+        local order = {}
+        for _, place in ipairs(Places()) do if place.major then insert(order, place) end end
+        for _, place in ipairs(Places()) do if not place.major then insert(order, place) end end
+        for _, place in ipairs(order) do
             local x, y = toScreen(place.x, place.y)
             local wanted = not place.interior and (not Map.Option or Map.Option(place.raid and "raids" or "dungeons"))
+            -- the viewer only opens dungeons that have a picture
+            if wanted and Map.dungeonViewer and Map.HasInstanceMap and not Map.HasInstanceMap(place) then wanted = false end
             -- Markers stay over an open map; those on Blackrock's pictures
             -- only come with the pictures.
             if wanted and Active(place, view.scale) and x > 9 and x < view.w - 9 and y > 9 and y < view.h - 9 then
@@ -902,6 +1053,7 @@ end
 -- Inside a dungeon or raid the client gives no position, so the map opens on
 -- that dungeon, filling the view. Returns x, y and the scale, or nil.
 function Map.InstanceView(width, height)
+    if Map.dungeonViewer then return nil end
     if not (IsInInstance and GetRealZoneText) then return nil end
     local inside, kind = IsInInstance()
     if not (inside == true or inside == 1) or kind == "pvp" or kind == "arena" then
