@@ -5,7 +5,7 @@ local Map, Data = OpenMapOcto, OpenMapOctoData
 local insert, len = table.insert, table.getn
 local floor = math.floor
 
-local maxPins, spacing = 400, 6
+local maxPins, spacing = 1000, 6
 local pins, byName, spots, wrapped = {}, nil, {}, false
 local dirty, nextCheck, stamp = false, 0, 0
 local taken = {}
@@ -126,7 +126,9 @@ function Map.DrawPfQuest(toScreen, view)
                                 local x, y = x0 + at[1] * w, y0 + at[2] * h
                                 local wx, wy = area.x + at[1] * area.w, area.y + at[2] * area.h
                                 if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
-                                    local cell = floor(x / spacing) * 10000 + floor(y / spacing)
+                                    -- by place on the map, so zoom changes nothing
+                                    local cell = floor(wx * Map.maxScale / spacing) * 10000000
+                                                 + floor(wy * Map.maxScale / spacing)
                                     local tab, title = Best(node)
                                     if tab and (taken[cell] ~= stamp or tab.texture) then
                                         taken[cell] = stamp

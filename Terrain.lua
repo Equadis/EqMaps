@@ -91,7 +91,9 @@ function Map.Terrain(view, show)
                         -- Generated relief (Terrain/Relief) stands in for flat areas; the option turns it off.
                         local relief = relieved and Map.relief and Map.relief[world][key]
                         -- Close in, a generated 1024px picture (Terrain/Hi) replaces the 256px tile.
-                        local hi = sharp and Map.hires and Map.hires[world][key]
+                        -- With relief unticked, a relief tile keeps the client's picture close in too.
+                        local hi = sharp and (relieved or not (Map.relief and Map.relief[world][key]))
+                            and Map.hires and Map.hires[world][key]
                         local slot = hi and key + 200000 or (relief and key + 100000 or key)
                         local tile = cache[slot]
                         if not tile then

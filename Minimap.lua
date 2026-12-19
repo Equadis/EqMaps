@@ -323,6 +323,40 @@ function M:MinimapBorderFrame()
     self.minimapBorder = frame
     return frame
 end
+-- The shape other addons ask for before they place a button round the minimap.
+local foreignShape = GetMinimapShape
+function GetMinimapShape()
+    if M.minimapSquare then return "SQUARE" end
+    return foreignShape and foreignShape() or "ROUND"
+end
+
+-- Questie-Octo places its button when it loads, before the shape is known.
+local function ShapeChanged(square)
+    M.minimapSquare = square
+    local button = QuestieOcto and QuestieOcto.MinimapButton
+    if button and button.button then
+        button:UpdatePosition(QuestieOctoGlobalDB and QuestieOctoGlobalDB.minimapButton
+                and QuestieOctoGlobalDB.minimapButton.position)
+    end
+end
+
+-- The shape other addons ask for before they place a button round the minimap.
+local foreignShape = GetMinimapShape
+function GetMinimapShape()
+    if M.minimapSquare then return "SQUARE" end
+    return foreignShape and foreignShape() or "ROUND"
+end
+
+-- Questie-Octo places its button when it loads, before the shape is known.
+local function ShapeChanged(square)
+    M.minimapSquare = square
+    local button = QuestieOcto and QuestieOcto.MinimapButton
+    if button and button.button then
+        button:UpdatePosition(QuestieOctoGlobalDB and QuestieOctoGlobalDB.minimapButton
+                and QuestieOctoGlobalDB.minimapButton.position)
+    end
+end
+
 function M:StyleMinimapShape()
     local map = getglobal("Minimap")
     if not map then return false end
@@ -331,6 +365,7 @@ function M:StyleMinimapShape()
     local square = Owns() and cfg.squareMinimap and true or false
 
     self:RememberMinimap()
+    ShapeChanged(square)
 
     local ring = getglobal("MinimapBorder")
     local border = self:MinimapBorderFrame()
@@ -1403,6 +1438,7 @@ function M:RestoreMinimapShape()
     if not map then return false end
 
     if map.SetMaskTexture then map:SetMaskTexture(ROUND_MASK) end
+    M.minimapSquare = false
 
     local snap = self.minimapOriginal or {}
     local ring = getglobal("MinimapBorder")

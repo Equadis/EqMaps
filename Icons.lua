@@ -135,7 +135,7 @@ Map.IconPlaces = Places
 -- drawing
 ---------------------------------------------------------------------------
 
-local detailAt, maxPins, spacing = 500, 400, 13
+local detailAt, maxPins, spacing = 500, 1000, 13
 local pins, marks, taken, stamp = {}, {}, {}, 0
 
 -- Time as a player says it: 5 min, 2 h 30 min, 3 days.
@@ -253,14 +253,16 @@ local function Services(toScreen, view)
                     for _, place in ipairs(found[id] or {}) do
                         local x, y = toScreen(place.x, place.y)
                         if used < maxPins and x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
-                            local cell = floor(x / spacing) * 10000 + floor(y / spacing)
+                            -- by place on the map, so zoom changes nothing
+                            local mx, my = place.x * Map.maxScale, place.y * Map.maxScale
+                            local cell = floor(mx / spacing) * 10000000 + floor(my / spacing)
                             local twin = false
                             for _, other in ipairs(near) do
-                                if math.abs(other[1] - x) < 40 and math.abs(other[2] - y) < 40 then twin = true break end
+                                if math.abs(other[1] - mx) < 40 and math.abs(other[2] - my) < 40 then twin = true break end
                             end
                             if taken[cell] ~= stamp and not twin then
                                 taken[cell] = stamp
-                                insert(near, {x, y})
+                                insert(near, {mx, my})
                                 used = used + 1
                                 local pin = Pin(pins, used, 15)
                                 if pin.art ~= kind[4] then

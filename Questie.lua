@@ -7,7 +7,7 @@ local floor = math.floor
 -- A zone narrower than this on screen shows only quest givers and turn-ins, as
 -- Questie does on its continent maps.
 local detailAt = 500
-local maxPins, spacing = 500, 9
+local maxPins, spacing = 1500, 9
 
 local cache, pins = {}, {}
 local dirty, button = false, nil
@@ -196,7 +196,11 @@ local function Dress(pin, item)
         end
         QuestieOcto.Map:ResizePin(pin)
     end
-    pin:SetFrameLevel(Map.top:GetFrameLevel() + 1 + QuestieOcto.Map:GetFrameLevelBandForRole(node.role))
+    -- the main map is laid out on first opening; a ground can be opened before that
+    -- ever happens, and levels its pins itself
+    if Map.top then
+        pin:SetFrameLevel(Map.top:GetFrameLevel() + 1 + QuestieOcto.Map:GetFrameLevelBandForRole(node.role))
+    end
 end
 
 -- Pins follow their items from frame to frame, so zooming only moves them.
@@ -230,7 +234,7 @@ local function Crowded(x, y, key)
     local cx, cy = floor(x / radius), floor(y / radius)
     for ax = cx - 1, cx + 1 do
         for ay = cy - 1, cy + 1 do
-            local c = ax * 10000 + ay
+            local c = ax * 10000000 + ay
             if gridStamp[c] == stamp then
                 local list = grid[c]
                 for i = 1, len(list), 2 do
@@ -251,7 +255,7 @@ local function Crowded(x, y, key)
 end
 
 local function Take(x, y, key)
-    local c = floor(x / radius) * 10000 + floor(y / radius)
+    local c = floor(x / radius) * 10000000 + floor(y / radius)
     if gridStamp[c] ~= stamp then
         gridStamp[c] = stamp
         grid[c] = grid[c] or {}
@@ -299,8 +303,11 @@ function Map.DrawQuestie(toScreen, view)
                         local x, y = toScreen(item.x, item.y)
                         if x > 8 and y > 8 and x < view.w - 8 and y < view.h - 8 then
                             local key = Source(pick_node(item))
-                            if not Crowded(x, y, key) then
-                                Take(x, y, key)
+                            -- Thinned by distance on the map, not on screen, so the
+                            -- same icons show at every zoom: as at the closest one.
+                            local mx, my = item.x * Map.maxScale, item.y * Map.maxScale
+                            if not Crowded(mx, my, key) then
+                                Take(mx, my, key)
                                 used = used + 1
                                 local pick = picked[used]
                                 if not pick then pick = {} picked[used] = pick end
@@ -363,8 +370,10 @@ function Map.DrawQuestieGround(areaID, window, spot)
                 if (item.priority >= 400) == (pass == 1) then
                     local x, y = spot(item.zoneX, item.zoneY)
                     local key = x and Source(item.node)
-                    if x and not Crowded(x, y, key) then
-                        Take(x, y, key)
+                    -- zone percent on a page some 2000 by 1400, whatever the zoom
+                    local mx, my = item.zoneX * 20, item.zoneY * 14
+                    if x and not Crowded(mx, my, key) then
+                        Take(mx, my, key)
                         used = used + 1
                         local pin = groundPins[used]
                         if not pin then

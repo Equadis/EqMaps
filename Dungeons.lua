@@ -62,7 +62,7 @@ local list = {
     {"Gilneas", 0.2777, 0.3021, "Gilneas City", "43-49", Pages("GilneasCity", 1)},
     {"Dun Morogh", 0.2136, 0.3715, "Gnomeregan", "29-38", Pages("Gnomeregan", 4)},
     {"Dun Morogh", 0.6602, 0.3482, "Frostmane Hollow", "13-20", Pages("FrostmaneHollow", 1)},
-    {"Searing Gorge", 0.95, 0.53, "Hateforge Quarry", "52-60", Pages("HateforgeQuarry", 1)},
+    {"Burning Steppes", 0.95, 0.53, "Hateforge Quarry", "52-60", Pages("HateforgeQuarry", 1)},
     {"Deadwind Pass", 0.3915, 0.721, "Karazhan Crypt", "58-60", Pages("KarazhanCrypt", 1)},
     {"Deadwind Pass", 0.46, 0.70, "Karazhan", "58-60 raid", karazhan},
     -- Four wings, four doors of their own (the client's AreaTrigger.dbc: 45, 610, 612, 614 around the gate
