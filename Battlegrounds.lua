@@ -21,7 +21,10 @@ local grounds = {
     ["Warsong Gulch"] = {"PVPZone03", 27, 30, 27, 30, 2041.6667, 895.8333, 1627.0833, 862.5},
     -- Winter Veil Vale is not a battleground but is drawn the same way: a world of
     -- its own, 4 x 4 minimap tiles (grid edges stand in for the map bounds).
-    ["Winter Veil Vale"] = {"Winterveil", 28, 31, 35, 38, 2133.3333, 0, -1600, -3733.3333},
+    -- (the four after them are its WorldMapArea.dbc bounds, west, east, north,
+    -- south, and area: map fractions and Questie's coordinates are read off those)
+    ["Winter Veil Vale"] = {"Winterveil", 28, 31, 35, 38, 2133.3333, 0, -1600, -3733.3333,
+                            map = {1916, 484, -2332, -3309}, area = 5130},
 }
 grounds["Winterveil Vale"] = grounds["Winter Veil Vale"]
 Map.battlegrounds = grounds
@@ -36,6 +39,8 @@ end
 
 -- A map fraction (the game's landmark and flag positions) to world yards.
 local function FromFraction(g, u, v)
+    local m = g.map
+    if m then return m[3] - v * (m[3] - m[4]), m[1] - u * (m[1] - m[2]) end
     return g[8] - v * (g[8] - g[9]), g[6] - u * (g[6] - g[7])
 end
 
@@ -331,7 +336,18 @@ local function Group(g)
     Map.EndMarkers()
 end
 
+-- Questie's icons on a ground that is a zone of its own (Winter Veil Vale).
+local function Quests(g)
+    if not Map.DrawQuestieGround then return end
+    Map.DrawQuestieGround(g and g.area, host and host.window, function(px, py)
+        local north, west = FromFraction(g, px / 100, py / 100)
+        local x, y = host.spot(Absolute(north, west))
+        if Inside(x, y, 8, host.w, host.h) then return x, y end
+    end)
+end
+
 local function HideAll()
+    Quests(nil)
     for _, list in ipairs({marks, flags}) do
         for _, pin in ipairs(list) do pin:Hide() end
     end
@@ -346,7 +362,12 @@ function Map.GroundOverlay(frame, window, spot, place, w, h)
         return
     end
     host = {frame = frame, window = window, spot = spot, w = w, h = h}
-    if not Map.GroundStanding(place) then HideAll() Map.BeginMarkers() Map.EndMarkers() return end
+    if not Map.GroundStanding(place) then
+        HideAll() Map.BeginMarkers() Map.EndMarkers()
+        Quests(place.ground)
+        return
+    end
+    Quests(place.ground)
     local now = GetTime and GetTime() or 0
     if not marked or now - marked >= 1 then
         marked = now

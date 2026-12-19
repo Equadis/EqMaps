@@ -351,10 +351,11 @@ Way.Apply = Apply
 local pins = {}
 Map.wpPins = pins
 
-local function Pin(index)
-    local pin = pins[index]
+local function Pin(index, pool, parent, tip)
+    pool = pool or pins
+    local pin = pool[index]
     if pin then return pin end
-    pin = CreateFrame("Button", nil, Map.top)
+    pin = CreateFrame("Button", nil, parent or Map.top)
     pin:SetWidth(18)
     pin:SetHeight(18)
     pin.on = false
@@ -363,23 +364,26 @@ local function Pin(index)
     pin.icon:SetTexture("Interface\\WorldMap\\WorldMapPartyIcon")
     pin:EnableMouse(true)
     pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    pin:RegisterForDrag("LeftButton")
-    pin:SetScript("OnDragStart", function() Map.StartDrag() end)
-    pin:SetScript("OnDragStop", function() Map.StopDrag() end)
+    if not parent then
+        pin:RegisterForDrag("LeftButton")
+        pin:SetScript("OnDragStart", function() Map.StartDrag() end)
+        pin:SetScript("OnDragStop", function() Map.StopDrag() end)
+    end
     pin:SetScript("OnClick", function()
         if arg1 == "RightButton" then Way.Remove(pin.point) else Way.Select(pin.point) end
     end)
     pin:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
-        GameTooltip:SetText(pin.point.name or "Waypoint", 1, .82, 0)
-        GameTooltip:AddLine(Describe(pin.point), .8, .8, .8)
+        local shown = tip and getglobal(tip) or GameTooltip
+        shown:SetOwner(pin, "ANCHOR_RIGHT")
+        shown:SetText(pin.point.name or "Waypoint", 1, .82, 0)
+        shown:AddLine(Describe(pin.point), .8, .8, .8)
         local distance = Way.Offset(pin.point, last)
-        if distance then GameTooltip:AddLine(Yards(distance), 1, 1, 1) end
-        GameTooltip:AddLine("Click to follow, right-click to remove", .6, .6, .6)
-        GameTooltip:Show()
+        if distance then shown:AddLine(Yards(distance), 1, 1, 1) end
+        shown:AddLine("Click to follow, right-click to remove", .6, .6, .6)
+        shown:Show()
     end)
-    pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    pins[index] = pin
+    pin:SetScript("OnLeave", function() (tip and getglobal(tip) or GameTooltip):Hide() end)
+    pool[index] = pin
     return pin
 end
 
@@ -419,6 +423,78 @@ function Map.CanvasClick()
     end
     if best then Way.Add(key, (x - best.x) / best.w, (y - best.y) / best.h) end
 end
+
+---------------------------------------------------------------------------
+-- the game's own world map
+---------------------------------------------------------------------------
+
+-- The same waypoints, on whichever zone map the game is showing. Continents and
+-- the world view are not zones and get none.
+local defaultPins = {}
+Map.wpDefaultPins = defaultPins
+
+local function ShownZone()
+    local art = GetMapInfo and GetMapInfo()
+    local key = art and lower(art)
+    if key and Zones()[key] then return key end
+    return nil
+end
+
+function Way.DrawDefault()
+    local used = 0
+    local key = ShownZone()
+    if key then
+        local w, h = WorldMapButton:GetWidth(), WorldMapButton:GetHeight()
+        for _, point in ipairs(Store().points) do
+            if point.zone == key and used < 64 then
+                used = used + 1
+                local pin = Pin(used, defaultPins, WorldMapButton, "WorldMapTooltip")
+                pin.point = point
+                pin:SetFrameLevel(WorldMapButton:GetFrameLevel() + 10)
+                if point.active then pin.icon:SetVertexColor(1, .82, 0) else pin.icon:SetVertexColor(.6, .6, .6) end
+                pin:ClearAllPoints()
+                pin:SetPoint("CENTER", WorldMapButton, "TOPLEFT", point.u * w, -point.v * h)
+                pin:Show()
+            end
+        end
+    end
+    for i = used + 1, len(defaultPins) do defaultPins[i]:Hide() end
+end
+
+-- Ctrl-click there sets one, as on this addon's map. True when it did.
+function Way.DefaultClick(mouseButton)
+    if mouseButton == "RightButton" then return false end
+    if not (Setting("wayClick") and IsControlKeyDown and IsControlKeyDown()) then return false end
+    local key = ShownZone()
+    if not key then return false end
+    local x, y = GetCursorPosition()
+    local scale = WorldMapButton:GetEffectiveScale()
+    local u = (x / scale - WorldMapButton:GetLeft()) / WorldMapButton:GetWidth()
+    local v = (WorldMapButton:GetTop() - y / scale) / WorldMapButton:GetHeight()
+    if not Way.Add(key, u, v) then return false end
+    Way.DrawDefault()
+    return true
+end
+
+local hooked
+function Way.HookDefault()
+    if hooked or not (WorldMapButton and WorldMapButton_OnClick) then return end
+    hooked = true
+    local original = WorldMapButton_OnClick
+    WorldMapButton_OnClick = function(mouseButton, button)
+        if Way.DefaultClick(mouseButton or arg1) then return end
+        return original(mouseButton, button)
+    end
+    -- the page can change under the pins at any time, and this only runs while it is open
+    local follower, wait = CreateFrame("Frame", nil, WorldMapButton), 0
+    follower:SetScript("OnUpdate", function()
+        wait = wait - (arg1 or 0)
+        if wait > 0 then return end
+        wait = 0.1
+        Way.DrawDefault()
+    end)
+end
+Way.HookDefault()
 
 ---------------------------------------------------------------------------
 -- /way
@@ -575,6 +651,7 @@ for _, name in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_DEAD", "PLAYER_ALIVE", "
 end
 watcher:SetScript("OnEvent", function()
     if event == "PLAYER_ENTERING_WORLD" then
+        Way.HookDefault()
         Way.Import()
         Apply()
     elseif event == "PLAYER_DEAD" then

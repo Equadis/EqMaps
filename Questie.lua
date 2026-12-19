@@ -145,10 +145,11 @@ local function Zone(area, mayBuild)
     return list
 end
 
-local function Pin(index)
-    local pin = pins[index]
+local function Pin(index, pool, parent)
+    pool = pool or pins
+    local pin = pool[index]
     if not pin then
-        pin = CreateFrame("Button", nil, Map.top)
+        pin = CreateFrame("Button", nil, parent or Map.top)
         pin:SetWidth(16)
         pin:SetHeight(16)
         pin.on = false
@@ -169,7 +170,7 @@ local function Pin(index)
                 research:OpenQuest(pin.questID)
             end
         end)
-        pins[index] = pin
+        pool[index] = pin
     end
     return pin
 end
@@ -344,6 +345,49 @@ function Map.DrawQuestie(toScreen, view)
             pin.on = false
             pin.item = nil
             pin:Hide()
+        end
+    end
+end
+
+-- A zone that is a world of its own has no place on the continent map: its
+-- icons go on the window that shows it. spot turns zone percent into window
+-- pixels, or nil when off the page. No area hides them.
+local groundPins = {}
+function Map.DrawQuestieGround(areaID, window, spot)
+    local used = 0
+    if areaID and window and QuestieOcto and Shown() then
+        local list = Zone({id = areaID, x = 0, y = 0, w = 1, h = 1}, true)
+        stamp = stamp + 1
+        for pass = 1, 2 do
+            for _, item in ipairs(list or {}) do
+                if (item.priority >= 400) == (pass == 1) then
+                    local x, y = spot(item.zoneX, item.zoneY)
+                    local key = x and Source(item.node)
+                    if x and not Crowded(x, y, key) then
+                        Take(x, y, key)
+                        used = used + 1
+                        local pin = groundPins[used]
+                        if not pin then
+                            pin = Pin(used, groundPins, window)
+                            pin:SetScript("OnDragStart", nil)
+                            pin:SetScript("OnDragStop", nil)
+                        end
+                        Dress(pin, item)
+                        pin:SetFrameLevel(window:GetFrameLevel() + 2)
+                        pin:ClearAllPoints()
+                        pin:SetPoint("CENTER", window, "TOPLEFT", x, -y)
+                        pin.on = true
+                        pin:Show()
+                    end
+                end
+            end
+        end
+    end
+    for i = used + 1, len(groundPins) do
+        if groundPins[i].on then
+            groundPins[i].on = false
+            groundPins[i].item = nil
+            groundPins[i]:Hide()
         end
     end
 end
