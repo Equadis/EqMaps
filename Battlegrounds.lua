@@ -273,7 +273,7 @@ local function Landmarks()
     local used = 0
     for _, mark in ipairs(data.marks) do
         local pin = Pin(marks, used + 1)
-        pin.texture:SetTexture("Interface\\Minimap\\POIIcons")
+        pin.texture:SetTexture(Map.root .. "Art\\Minimap\\poi")
         pin.texture:SetTexCoord(POICoords(mark.icon))
         pin.title, pin.sub = mark.name, mark.sub
         if Place(pin, mark.north, mark.west, 3, 24) then used = used + 1 end
@@ -281,7 +281,7 @@ local function Landmarks()
     if data.corpse then
         local pin = Pin(marks, used + 1)
         -- the client's own corpse marker: the last icon of POIIcons' first row
-        pin.texture:SetTexture("Interface\\Minimap\\POIIcons")
+        pin.texture:SetTexture(Map.root .. "Art\\Minimap\\poi")
         pin.texture:SetTexCoord(0.875, 1, 0, 0.125)
         pin.title, pin.sub = "Your corpse", ""
         if Place(pin, data.corpse.north, data.corpse.west, 9, 22) then used = used + 1 end

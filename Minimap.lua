@@ -884,6 +884,7 @@ function M:StyleMinimapBox()
     map:SetHeight(140)
     if map.SetScale then map:SetScale(size / 140) end
     self:StyleMinimapArrows(size)
+    self:StyleMinimapBlips(self.blipsHidden)
 
     local backdrop = getglobal("MinimapBackdrop")
 
@@ -2160,12 +2161,22 @@ function M:StyleMinimapBlips(hide)
 
     hide = hide and true or false
 
-    if self.blipsHidden == nil then self.blipsHidden = false end
+    -- The dots are drawn inside the scaled widget, so an enlarged minimap takes
+    -- a sheet with them drawn smaller by the same amount.
+    local size = Owns() and self:MinimapSize() or 140
+    local step = math.floor(size / 10 + 0.5) * 10
+    if step > 260 then step = 260 end
 
-    if self.blipsHidden == hide then return true end
+    local path = hide and GROUPLESS_BLIP or CLIENT_BLIP
+    if step >= 150 then
+        path = Map.root .. "Art\\Minimap\\" .. (hide and "blip-nogroup-" or "blip-") .. step
+    end
 
-    map:SetBlipTexture(hide and GROUPLESS_BLIP or CLIENT_BLIP)
     self.blipsHidden = hide
+    if path == (self.blipPath or CLIENT_BLIP) then return true end
+
+    map:SetBlipTexture(path)
+    self.blipPath = path
     return true
 end
 function M:ForeignMinimapPins()
