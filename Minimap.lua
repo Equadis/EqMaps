@@ -410,8 +410,8 @@ function M:RememberMinimapFurniture()
 
     self.minimapFurnitureOriginal = {}
     local names = { "GameTimeFrame", "MinimapToggleButton", "MinimapZoomIn",
-                    "MinimapZoomOut", "MiniMapTracking", "MiniMapMailFrame",
-                    "MiniMapBattlefieldFrame", "MiniMapLFGFrame" }
+                    "MinimapZoomOut", "MiniMapTracking", "MiniMapTrackingFrame",
+                    "MiniMapMailFrame", "MiniMapBattlefieldFrame", "MiniMapLFGFrame" }
 
     for i = 1, table.getn(names) do
         local frame = getglobal(names[i])
@@ -647,7 +647,7 @@ function M:MinimapZoomFactor()
 end
 
 local CHROME = { "MinimapBackdrop", "GameTimeFrame", "MinimapToggleButton",
-        "MinimapZoomIn", "MinimapZoomOut", "MiniMapTracking",
+        "MinimapZoomIn", "MinimapZoomOut", "MiniMapTracking", "MiniMapTrackingFrame",
         "MiniMapMailFrame", "MiniMapBattlefieldFrame", "MiniMapLFGFrame",
         "MiniMapMeetingStoneFrame", "EqMapsMinimapToggle",
         "EqMapsMinimapBorder" }
@@ -685,6 +685,12 @@ function M:KeepMinimapPins()
     local k = self:MinimapZoomFactor()
     self.pinSizes = self.pinSizes or {}
 
+    -- Off by default (1): it shrinks every icon another addon hangs on the minimap,
+    -- stars and quest markers included. /script OpenMapOctoOptions.minimapPinScale = 0.5
+    local own = OpenMapOctoOptions and tonumber(OpenMapOctoOptions.minimapPinScale) or 1
+    if own < 0.2 then own = 0.2 end
+    if own > 2 then own = 2 end
+
     local children = { map:GetChildren() }
     local kept = 0
 
@@ -703,11 +709,11 @@ function M:KeepMinimapPins()
                 self.pinSizes[pin] = held
             end
 
-            local want = held.w / k
+            local want = held.w / k * own
 
             if math.abs(width - want) > 0.01 then
                 pin:SetWidth(want)
-                pin:SetHeight(held.h / k)
+                pin:SetHeight(held.h / k * own)
                 held.set = want
             end
 
@@ -718,6 +724,49 @@ function M:KeepMinimapPins()
     return kept
 end
 
+-- The player arrow is a model frame among the minimap's children, drawn under
+-- whatever sits at the same level -- pins, group dots, markers. Raised above all
+-- of them, in strata and in level, so it is never hidden behind an icon.
+local STRATA_ORDER = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4,
+                       DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+function M:RaisePlayerArrow()
+    local map = Minimap
+    if not map or not map.GetChildren then return false end
+
+    local children = { map:GetChildren() }
+    local arrow
+    local topStrata, topLevel = map:GetFrameStrata(), 0
+
+    for i = 1, table.getn(children) do
+        local child = children[i]
+        local file = child.GetModel and child.GetFacing and child:GetModel()
+
+        if type(file) == "string" and string.find(string.lower(file), "arrow", 1, true) then
+            arrow = child
+        elseif child.GetFrameLevel and child:IsVisible() then
+            local strata = child:GetFrameStrata()
+            local level = child:GetFrameLevel() or 0
+
+            if (STRATA_ORDER[strata] or 0) > (STRATA_ORDER[topStrata] or 0) then
+                topStrata, topLevel = strata, level
+            elseif strata == topStrata and level > topLevel then
+                topLevel = level
+            end
+        end
+    end
+
+    if not arrow or not arrow.SetFrameLevel then return false end
+
+    if (STRATA_ORDER[arrow:GetFrameStrata()] or 0) < (STRATA_ORDER[topStrata] or 0) then
+        arrow:SetFrameStrata(topStrata)
+    end
+    if arrow:GetFrameStrata() == topStrata and (arrow:GetFrameLevel() or 0) <= topLevel then
+        arrow:SetFrameLevel(topLevel + 1)
+    end
+
+    return true
+end
+
 -- Questie's own button hangs off the minimap like the pins, so the enlarged widget
 -- would blow it up and seat it inside the map. It is scaled back, and its ring
 -- radius (which Questie works out in the widget's units) is multiplied up.
@@ -725,15 +774,22 @@ function M:KeepQuestieButton()
     local mb = QuestieOcto and QuestieOcto.MinimapButton
     local button = mb and mb.button
     if not (button and button.SetScale and Minimap) then return end
-    if button.GetParent and button:GetParent() ~= Minimap then return end
 
     local k = self:MinimapZoomFactor()
     local module = self
 
+    --[[ **Installed whether or not the button is still on the minimap.** Once the
+         icon tray has taken it, Questie's own positioning (which anchors to the
+         minimap's ring) would drag it back inside the map -- the stray "!" on the
+         map. A button in the tray stays where the tray put it. ]]--
     if not mb.eqMapsWrapped and mb.UpdatePosition then
         local original = mb.UpdatePosition
         mb.eqMapsWrapped = true
         mb.UpdatePosition = function(owner, position)
+            local held = owner.button
+            local tray = module.minimapTray
+            if held and held.GetParent and tray and held:GetParent() == tray then return end
+
             original(owner, position)
             local b = owner.button
             if b and b.GetPoint and b.GetParent and b:GetParent() == Minimap then
@@ -746,10 +802,27 @@ function M:KeepQuestieButton()
         end
     end
 
+    local tray = self.minimapTray
+    if tray and button.GetParent and button:GetParent() == tray then
+        -- in the tray: back into its slot if Questie moved it out
+        local _, relative = button:GetPoint(1)
+        if relative ~= tray then self:CollectMinimapButtons() end
+        return
+    end
+
+    if button.GetParent and button:GetParent() ~= Minimap then return end
+
     if math.abs((button:GetScale() or 1) - 1 / k) > 0.001 then
         button:SetScale(1 / k)
         local db = QuestieOctoGlobalDB and QuestieOctoGlobalDB.minimapButton
         mb:UpdatePosition(db and db.position)
+    end
+
+    -- Questie's own button has no name, so the tray cannot take it: it would sit on the map as a stray "!".
+    -- Its settings open from /questie, so it is kept off the map.
+    if button.Hide then button:Hide() end
+    if button.SetScript and button.GetScript and not button:GetScript("OnShow") then
+        button:SetScript("OnShow", function() this:Hide() end)
     end
 end
 
@@ -781,6 +854,20 @@ function M:KeepMinimapChrome()
             if not frame.GetScale
                     or math.abs((frame:GetScale() or 1) - base / k) > 0.001 then
                 frame:SetScale(base / k)
+
+                --[[ A child of the minimap itself (the tracking button): its
+                     offsets are in its own units, so shrinking it would also pull
+                     it toward the minimap's middle. Multiplied back up. ]]--
+                local original = name == "MiniMapTrackingFrame"
+                        and self.minimapFurnitureOriginal
+                        and self.minimapFurnitureOriginal[name]
+                if original and table.getn(original) > 0 and frame.SetPoint then
+                    frame:ClearAllPoints()
+                    for n = 1, table.getn(original) do
+                        local p = original[n]
+                        frame:SetPoint(p[1], p[2], p[3], (p[4] or 0) * k, (p[5] or 0) * k)
+                    end
+                end
             end
         end
     end
@@ -2196,6 +2283,7 @@ function M:RefreshMinimapMarkers()
     self:KeepMinimapChrome()
     self:KeepMinimapPins()
     self:KeepQuestieButton()
+    self:RaisePlayerArrow()
 
     local radius = Minimap and Minimap.GetWidth and ((Minimap:GetWidth() or 0) / 2) or 0
 

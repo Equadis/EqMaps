@@ -126,6 +126,29 @@ local function AddLoot(name, left)
 end
 
 -- The tooltip of a skull: each boss it stands for, and what that boss drops.
+-- Holding Ctrl + Alt over a skull opens EqDB on that boss's drop pool, as over any
+-- other pin on the map. No click.
+function Map.OpenBossInDb(bosses)
+    local boss = bosses and bosses[1]
+    if not (EqDB and boss and boss[1]) then return false end
+    local name = renamed[boss[1]] or boss[1]
+    if EqDB.OpenLootFor then return EqDB.OpenLootFor(nil, name) end
+    if EqDB.SearchFor then return EqDB.SearchFor(name) end
+    return false
+end
+
+local function WatchBossKeys(owner)
+    if owner.dbWatched then return end
+    owner.dbWatched = true
+    local before = owner:GetScript("OnUpdate")
+    owner:SetScript("OnUpdate", function()
+        if before then before() end
+        local held = GetMouseFocus and GetMouseFocus() == this and IsControlKeyDown() and IsAltKeyDown()
+        if held and not this.dbOpened then Map.OpenBossInDb(this.dbBosses) end
+        this.dbOpened = held and true or false
+    end)
+end
+
 function Map.BossTooltip(owner, bosses)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     local left = LOOT_LINES
@@ -133,12 +156,55 @@ function Map.BossTooltip(owner, bosses)
         if n == 1 then GameTooltip:SetText(boss[1]) else GameTooltip:AddLine(boss[1], 1, 0.82, 0) end
         left = AddLoot(boss[1], left)
     end
+    if EqDB and (EqDB.OpenLootFor or EqDB.SearchFor) then
+        GameTooltip:AddLine("Hold Ctrl + Alt: open in the database", 0.5, 0.8, 1)
+        owner.dbBosses = bosses
+        WatchBossKeys(owner)
+    end
     GameTooltip:Show()
 end
 
 local function Leave()
     frame:Hide()
     if Map.ShowWorld then Map.ShowWorld() end
+end
+
+-- What a boss pin shows: a portrait of the boss when one is baked (Map.bossPortraits[name] is a
+-- texture path), a star for an optional rare (Map.rareBosses), a skull for a true dungeon boss.
+-- Bosses sharing one pin: the first with a portrait wins, then a skull if any is a true boss.
+local SKULL_ART = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
+local STAR_ART = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+function Map.BossArt(bosses)
+    local portraits, rares = Map.bossPortraits, Map.rareBosses
+    local allRare = bosses and bosses[1] ~= nil
+    for _, boss in ipairs(bosses or {}) do
+        local art = portraits and portraits[renamed[boss[1]] or boss[1]]
+        if art then return art, "portrait" end
+        if not (rares and rares[boss[1]]) then allRare = false end
+    end
+    if allRare then return STAR_ART, "star" end
+    return SKULL_ART, "skull"
+end
+
+-- Draw a pin's art; a portrait gets a thin gold edge.
+local edges = {}
+function Map.PaintBossPin(pin)
+    local art, kind = Map.BossArt(pin.bosses)
+    pin.icon:SetTexture(art)
+    if kind == "portrait" then
+        pin.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+        if not edges[pin] then
+            edges[pin] = pin:CreateTexture(nil, "BACKGROUND")
+            edges[pin]:SetTexture("Interface\\Buttons\\WHITE8X8")
+            edges[pin]:SetVertexColor(0.85, 0.7, 0.25)
+            edges[pin]:SetPoint("TOPLEFT", pin, "TOPLEFT", -1, 1)
+            edges[pin]:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", 1, -1)
+        end
+        edges[pin]:Show()
+    else
+        pin.icon:SetTexCoord(0, 1, 0, 1)
+        if edges[pin] then edges[pin]:Hide() end
+    end
 end
 
 local function Skull(i)
@@ -372,8 +438,11 @@ local function Marks()
     if current and current.building then
         for _, pin in ipairs(skulls) do pin:Hide() end
         for _, text in ipairs(labels) do text:Hide() end
+        -- the quest and NPC pins of the world map, through this building's picture
+        if Map.DrawInteriorPins then Map.DrawInteriorPins(current, frame.window, Spot, W, H) end
         return
     end
+    if Map.InteriorPinsEnd then Map.InteriorPinsEnd() end
     if not (current and current.ground) and Map.InstanceDoors then
         for i, door in ipairs(Map.InstanceDoors(string.sub(pages[index][1], 6), current)) do
             local x, y = Spot(door[1], door[2])
@@ -415,6 +484,7 @@ local function Marks()
         end
     end
     for i = used + 1, len(skulls) do skulls[i]:Hide() end
+    for i = 1, used do Map.PaintBossPin(skulls[i]) end
     -- a boss known to stand on another floor is faint; boss[5] is its floor
     local _, open = PageFloor(pages[index][1])
     for i = 1, used do
@@ -635,6 +705,14 @@ local function Draw()
             if index > 1 and len(pages) > on then follow(on + 1) return end
         end
     end
+    -- quests and NPCs change while you stand still: the building's pins are drawn again twice a second
+    if current.building and Map.DrawInteriorPins then
+        local now = GetTime and GetTime() or 0
+        if now - (current.pinsAt or -10) > 0.5 then
+            current.pinsAt = now
+            Map.DrawInteriorPins(current, frame.window, Spot, W, H)
+        end
+    end
     Arrow()
     if Map.GroundOverlay then
         Map.GroundOverlay(frame, frame.window, Spot, current, W, H)
@@ -817,7 +895,9 @@ local function Build()
             return
         end
         local target = animation and animation.target or view.scale
-        local scale = Clamp(target * (1.28 ^ delta), view.fit, view.fit * 40)
+        -- a building fills the window when fitted: it may be backed away from
+        local least = view.fit * ((current and current.building) and 0.4 or 1)
+        local scale = Clamp(target * (1.28 ^ delta), least, view.fit * 40)
         if scale == view.scale then animation = nil return end
         local x, y = Cursor()
         animation = {before = view.scale, target = scale, elapsed = 0, dx = x - W / 2, dy = y - H / 2}
@@ -856,6 +936,7 @@ local function Build()
         GameTooltip:Hide()
         -- the world map's names come back
         if Map.words then Map.words:Show() end
+        if Map.InteriorPinsEnd then Map.InteriorPinsEnd() end
         -- leaving the dungeon you are in, the world map under it goes to you
         if current and (current.building or (Map.CurrentInstance and Map.CurrentInstance() == current))
            and OpenMapOctoFrame and OpenMapOctoFrame:IsShown() and Map.CentreOnPlayer then
@@ -932,6 +1013,23 @@ local function DireMaulWing()
     return "dire maul west"
 end
 
+-- Scarlet Monastery's four wings share one instance map and one zone name too; each is its own
+-- dungeon here, told by which wing's picture the world position falls on.
+local wings = {
+    {"ScarletMonastery", "scarlet monastery: graveyard"}, {"ScarletMonastery4f", "scarlet monastery: cathedral"},
+    {"ScarletMonastery3f", "scarlet monastery: armory"}, {"ScarletMonastery2f", "scarlet monastery: library"},
+}
+local function MonasteryWing()
+    local north, west = World("player")
+    if not north or (north == 0 and west == 0) then return nil end
+    for _, wing in ipairs(wings) do
+        local b = Map.miniBounds and Map.miniBounds[wing[1]]
+        if b and (Page(b, north, west) or Page(b, west, north)) then return wing[2] end
+    end
+    return nil
+end
+Map.MonasteryWing = MonasteryWing
+
 -- Where A Dusty Tome can appear in Dire Maul: object 179548's spawns from
 -- Questie-Octo's data, as pixels on the page. Off until ticked under Types.
 local tomes = {
@@ -988,7 +1086,8 @@ function Map.CurrentInstance()
     if not (inside == true or inside == 1) or kind == "pvp" or kind == "arena" then return nil end
     local zone = string.lower(GetRealZoneText() or "")
     if zone == "" then return nil end
-    zone = string.lower((zone == "dire maul" and DireMaulWing()) or aliases[zone] or zone)
+    zone = string.lower((zone == "dire maul" and DireMaulWing()) or (zone == "scarlet monastery" and MonasteryWing())
+                        or aliases[zone] or zone)
     local near
     for _, place in ipairs(Map.DungeonPlaces()) do
         local name = string.lower(place.name)

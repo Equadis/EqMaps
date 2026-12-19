@@ -65,14 +65,19 @@ local list = {
     {"Searing Gorge", 0.95, 0.53, "Hateforge Quarry", "52-60", Pages("HateforgeQuarry", 1)},
     {"Deadwind Pass", 0.3915, 0.721, "Karazhan Crypt", "58-60", Pages("KarazhanCrypt", 1)},
     {"Deadwind Pass", 0.46, 0.70, "Karazhan", "58-60 raid", karazhan},
-    {"Tirisfal Glades", 0.86, 0.31, "Scarlet Monastery", "26-45", Pages("ScarletMonastery", 4, "Wing")},
+    -- Four wings, four doors of their own (the client's AreaTrigger.dbc: 45, 610, 612, 614 around the gate
+    -- courtyard, laid out as Atlas has them), so four dungeons. Levels are the game's.
+    {"Tirisfal Glades", 0.848, 0.3031, "Scarlet Monastery: Graveyard", "26-36", Named("ScarletMonastery", "Inside")},
+    {"Tirisfal Glades", 0.8529, 0.3028, "Scarlet Monastery: Cathedral", "35-45", Named("ScarletMonastery4f", "Inside")},
+    {"Tirisfal Glades", 0.857, 0.3185, "Scarlet Monastery: Armory", "32-42", Named("ScarletMonastery3f", "Inside")},
+    {"Tirisfal Glades", 0.8538, 0.3246, "Scarlet Monastery: Library", "29-39", Named("ScarletMonastery2f", "Inside")},
     {"Western Plaguelands", 0.69, 0.727, "Scholomance", "58-60", Pages("Scholomance", 4)},
     {"Silverpine Forest", 0.446, 0.677, "Shadowfang Keep", "22-30", Pages("ShadowfangKeep", 7)},
     {"Stormwind City", 0.51, 0.675, "The Stockade", "24-31", Pages("TheStockade", 1)},
     {"Stormwind City", 0.63, 0.58, "Stormwind Vault", "60", Pages("StormwindVault", 1)},
     {"Elwynn Forest", 0.29, 0.61, "Stormwind Vault (Horde)", "60", Pages("StormwindVault", 1)},
     {"Eastern Plaguelands", 0.313, 0.158, "Stratholme", "58-60", Pages("Stratholme", 1)},
-    {"Eastern Plaguelands", 0.484, 0.218, "Stratholme (back)", "58-60", Pages("Stratholme", 1)},
+    {"Eastern Plaguelands", 0.478, 0.2325, "Stratholme (back)", "58-60", Pages("Stratholme", 1)},
     {"Swamp of Sorrows", 0.7, 0.529, "The Sunken Temple", "50-60", Pages("TheTempleOfAtalHakkar", 3)},
     {"Badlands", 0.352, 0.099, "Uldaman", "41-51", Pages("Uldaman", 1)},
     {"Badlands", 0.657, 0.438, "Uldaman (back)", "41-51", Pages("Uldaman", 1)},
@@ -717,6 +722,11 @@ local pins = {}
 function Map.ClickPlace(place)
     if not place then return end
     if Map.dungeonViewer and Map.ClickInstance then
+        -- Zul'Farrak, Zul'Gurub and Gilneas have no picture: the world map is their map
+        if Map.HasInstanceMap and not Map.HasInstanceMap(place) then
+            if Map.GoTo and place.x then Map.GoTo(place.x, place.y, {w = 1500, h = 1000}) end
+            return
+        end
         Map.ClickInstance(place)
         return
     end
@@ -764,7 +774,8 @@ local function Pin(index)
                 GameTooltip:AddLine("Dungeon", 0.6, 0.8, 1)
                 GameTooltip:AddLine("Level " .. place.levels, 1, 1, 1)
             end
-            GameTooltip:AddLine(Map.dungeonViewer and "Click to open the dungeon map" or "Click to open or close", 0.6, 0.8, 1)
+            local bare = Map.dungeonViewer and Map.HasInstanceMap and not Map.HasInstanceMap(place)
+            GameTooltip:AddLine(bare and "Click to zoom in" or (Map.dungeonViewer and "Click to open the dungeon map" or "Click to open or close"), 0.6, 0.8, 1)
             GameTooltip:Show()
         end)
         pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -944,6 +955,9 @@ local function DrawBosses(toScreen, view)
     for i = used + 1, len(skulls) do
         if skulls[i].on then skulls[i].on = false skulls[i]:Hide() end
     end
+    if Map.PaintBossPin then
+        for i = 1, used do Map.PaintBossPin(skulls[i]) end
+    end
 end
 Map.skulls = skulls
 
@@ -997,8 +1011,6 @@ function Map.DrawDungeons(toScreen, view)
         for _, place in ipairs(order) do
             local x, y = toScreen(place.x, place.y)
             local wanted = not place.interior and (not Map.Option or Map.Option(place.raid and "raids" or "dungeons"))
-            -- the viewer only opens dungeons that have a picture
-            if wanted and Map.dungeonViewer and Map.HasInstanceMap and not Map.HasInstanceMap(place) then wanted = false end
             -- Markers stay over an open map; those on Blackrock's pictures
             -- only come with the pictures.
             if wanted and Active(place, view.scale) and x > 9 and x < view.w - 9 and y > 9 and y < view.h - 9 then
@@ -1022,6 +1034,7 @@ function Map.DrawDungeons(toScreen, view)
     for i = used + 1, len(pins) do
         if pins[i].on then pins[i].on = false pins[i]:Hide() end
     end
+    if Map.DrawCaveIcons then Map.DrawCaveIcons(toScreen, view, spots) end
 end
 
 -- Zul'Farrak's instance is the same ground as the outdoor ruins, and its map
@@ -1062,6 +1075,8 @@ function Map.InstanceView(width, height)
     end
     local zone = string.lower(GetRealZoneText() or "")
     if zone == "" then return nil end
+    -- Scarlet Monastery's wings are four dungeons: the one you stand in
+    if zone == "scarlet monastery" and Map.MonasteryWing then zone = Map.MonasteryWing() or zone end
     local found
     for _, place in ipairs(Places()) do
         local name = string.lower(place.name)

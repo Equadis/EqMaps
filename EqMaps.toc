@@ -8,6 +8,7 @@ Data.lua
 Geometry.lua
 TerrainData.lua
 ReliefData.lua
+HiData.lua
 PlaceData.lua
 DungeonArt.lua
 DungeonBounds.lua
@@ -18,6 +19,7 @@ AreaData.lua
 Cuts.lua
 CaveData.lua
 CavePortals.lua
+CaveEntrances.lua
 LegacyMap.lua
 Map.lua
 Battlegrounds.lua

@@ -757,6 +757,13 @@ local function UpdateGroup()
 end
 
 local function UpdatePlayer()
+    -- a building's window has your arrow and group; the world map's would float over it
+    local indoors = Map.InstanceShown and Map.InstanceShown()
+    if indoors and indoors.building then
+        marker:Hide()
+        for i = 1, len(dots) do dots[i]:Hide() end
+        return
+    end
     UpdateGroup()
     marker:Hide()
     if player then
@@ -852,11 +859,26 @@ local function Draw(budget)
     local started = Profile()
     paint.frame, paint.count = paint.frame + 1, 0
     Gather()
+    -- a building's own window carries the pins while it is open (Interiors.lua)
+    local indoors = Map.InstanceShown and Map.InstanceShown()
+    if indoors and indoors.building then
+        paint.left = Paint(type(budget) == "number" and budget or nil)
+        displayed = paint.shownCount
+        -- the building's window has your arrow and group: none of the world map's own
+        marker:Hide()
+        for i = 1, len(dots) do dots[i]:Hide() end
+        return
+    end
+    if Map.InteriorPinsEnd and Map.InteriorPinsLifted and Map.InteriorPinsLifted() then
+        Map.InteriorPinsEnd()
+        return
+    end
     if Map.DrawQuestie then Map.DrawQuestie(WorldToScreen, view) end
     if Map.DrawIcons then Map.DrawIcons(WorldToScreen, view) end
     if Map.DrawPfQuest then Map.DrawPfQuest(WorldToScreen, view) end
     if Map.DrawWaypoints then Map.DrawWaypoints(WorldToScreen, view) end
     if Map.DrawDungeons then Map.DrawDungeons(WorldToScreen, view) end
+    if Map.DrawInteriors then Map.DrawInteriors(WorldToScreen, view) end
     if Map.DrawTransports then Map.DrawTransports(WorldToScreen, view) end
     paint.left = Paint(type(budget) == "number" and budget or nil)
     displayed = paint.shownCount

@@ -63,6 +63,7 @@ function Map.TerrainAlpha(scale)
     return Map.Clamp((TILE * scale - 44) / 16, 0, 1)
 end
 
+Map.hiFrom = 300
 local made, near = {[0] = {}, [1] = {}}, {}
 
 function Map.Terrain(view, show)
@@ -70,6 +71,8 @@ function Map.Terrain(view, show)
     local alpha = Map.TerrainAlpha(view.scale)
     local count = 0
     local relieved = Map.Option and Map.Option("relief")
+    -- A tile wider than this on screen is sharper from its 1024px picture.
+    local sharp = TILE * view.scale >= Map.hiFrom
     if alpha > 0 then
         local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
         for world = 0, 1 do
@@ -87,7 +90,9 @@ function Map.Terrain(view, show)
                     if file then
                         -- Generated relief (Terrain/Relief) stands in for flat areas; the option turns it off.
                         local relief = relieved and Map.relief and Map.relief[world][key]
-                        local slot = relief and key + 100000 or key
+                        -- Close in, a generated 1024px picture (Terrain/Hi) replaces the 256px tile.
+                        local hi = sharp and Map.hires and Map.hires[world][key]
+                        local slot = hi and key + 200000 or (relief and key + 100000 or key)
                         local tile = cache[slot]
                         if not tile then
                             -- A star marks a tile shipped here, its biome edges blended.
@@ -97,6 +102,9 @@ function Map.Terrain(view, show)
                             end
                             if relief then
                                 path = Map.root .. "Terrain\\Relief\\" .. world .. "_" .. column .. "_" .. row
+                            end
+                            if hi then
+                                path = Map.root .. "Terrain\\Hi\\" .. world .. "_" .. column .. "_" .. row
                             end
                             tile = Tile(world, column, row, 1, path, 2)
                             cache[slot] = tile

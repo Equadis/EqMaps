@@ -143,6 +143,8 @@ if Mini then
     Check("unlock", "Unlock to move and resize", 263, 232, Mini.Unlocked, Mini.Unlock)
 end
 
+Check("interiors", "Show building plans", 291, 232)
+
 local button = CreateFrame("Button", nil, OpenMapOctoFrame, "UIPanelButtonTemplate")
 button:SetPoint("TOPRIGHT", OpenMapOctoFrame, "TOPRIGHT", -268, -35)
 button:SetWidth(74)

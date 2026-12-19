@@ -344,3 +344,123 @@ function Map.CaveCovers(x, y)
     end
     return false
 end
+
+-- Small cave icons on the world map: one at each way into a cave picture (the
+-- game's own area triggers), or at the middle of a picture with none. Caves that hold
+-- a dungeon or raid door are left to that marker. They show from a little before the
+-- dungeon pictures and give way to the cave picture itself.
+local ICON = Map.root .. "Icons\\cave"
+local SIZE = 20 -- the ore-nugget icon fills about half of its square
+local entrances, caveIcons = nil, {}
+
+local function CaveEntrances()
+    if entrances then return entrances end
+    entrances = {}
+    local ports = {}
+    for _, row in ipairs(OpenMapOctoPortals or {}) do
+        local px, py = Map.NativeSpot(row[1], row[3], row[4])
+        if px then insert(ports, {world = row[1], x = px, y = py}) end
+    end
+    local places = Map.DungeonPlaces and Map.DungeonPlaces() or {}
+    local doors = {}
+    for _, row in ipairs(OpenMapOctoCaveEntrances or {}) do doors[row[1]] = row end
+    for _, cave in ipairs(Caves()) do
+        local r = cave.rect
+        local span = math.max(r.w, r.h)
+        local pad, taken = span * 0.1, false
+        for _, place in ipairs(places) do
+            if place.world == cave.world and place.x > r.x - pad and place.x < r.x + r.w + pad
+               and place.y > r.y - pad and place.y < r.y + r.h + pad then
+                taken = true
+                break
+            end
+        end
+        if not taken and not cave.city then
+            local here = {}
+            for _, p in ipairs(ports) do
+                if p.world == cave.world and p.x >= r.x and p.y >= r.y and p.x <= r.x + r.w and p.y <= r.y + r.h then
+                    local near = false
+                    for _, other in ipairs(here) do
+                        if (other.x - p.x) ^ 2 + (other.y - p.y) ^ 2 < (span * 0.15) ^ 2 then near = true break end
+                    end
+                    if not near and len(here) < 3 then insert(here, {x = p.x, y = p.y}) end
+                end
+            end
+            -- no game trigger: the doorway of the cave's own building, else the middle
+            local door = doors[cave.token]
+            if len(here) == 0 and door then
+                local dx, dy = Map.NativeSpot(cave.world, door[2], door[3])
+                if dx and dx >= r.x and dy >= r.y and dx <= r.x + r.w and dy <= r.y + r.h then here[1] = {x = dx, y = dy} end
+            end
+            if len(here) == 0 then here[1] = {x = r.x + r.w / 2, y = r.y + r.h / 2} end
+            for _, spot in ipairs(here) do
+                insert(entrances, {world = cave.world, x = spot.x, y = spot.y, rect = r})
+            end
+        end
+    end
+    return entrances
+end
+Map.CaveEntrances = CaveEntrances
+
+local function CaveIcon(index)
+    local pin = caveIcons[index]
+    if pin then return pin end
+    pin = CreateFrame("Button", nil, Map.top)
+    pin:SetWidth(SIZE)
+    pin:SetHeight(SIZE)
+    pin:EnableMouse(true)
+    pin.icon = pin:CreateTexture(nil, "ARTWORK")
+    pin.icon:SetAllPoints(pin)
+    pin.icon:SetTexture(ICON)
+    pin:SetScript("OnEnter", function()
+        GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Cave")
+        GameTooltip:AddLine("Click to zoom in", 0.6, 0.8, 1)
+        GameTooltip:Show()
+    end)
+    pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    pin:RegisterForClicks("LeftButtonUp")
+    pin:SetScript("OnClick", function()
+        local r = pin.rect
+        if r and Map.GoTo then Map.GoTo(r.x + r.w / 2, r.y + r.h / 2, {w = math.max(r.w, 40) * 2, h = math.max(r.h, 27) * 2}) end
+    end)
+    pin:RegisterForDrag("LeftButton")
+    pin:SetScript("OnDragStart", function() Map.StartDrag() end)
+    pin:SetScript("OnDragStop", function() Map.StopDrag() end)
+    caveIcons[index] = pin
+    return pin
+end
+
+-- toScreen: joined-map point to canvas pixels; spots: pixels already taken by markers.
+function Map.DrawCaveIcons(toScreen, view, spots)
+    local used = 0
+    local wanted = not Map.Option or Map.Option("dungeons")
+    local alpha = 0
+    if wanted and Map.FadeFrom then
+        alpha = Map.FadeFrom(22, view.scale)  -- stays on the solid picture: it marks the way in
+    end
+    if alpha > 0.05 then
+        local halfW, halfH = view.w / 2 / view.scale, view.h / 2 / view.scale
+        for _, e in ipairs(CaveEntrances()) do
+            if e.x > view.x - halfW and e.x < view.x + halfW and e.y > view.y - halfH and e.y < view.y + halfH then
+                local x, y = toScreen(e.x, e.y)
+                local free = true
+                for _, other in ipairs(spots) do
+                    if math.abs(x - other.x) < SIZE and math.abs(y - other.y) < SIZE then free = false break end
+                end
+                if free then
+                    insert(spots, {x = x, y = y})
+                    used = used + 1
+                    local pin = CaveIcon(used)
+                    pin.rect = e.rect
+                    pin:SetFrameLevel(Map.top:GetFrameLevel() + 4)
+                    pin:SetAlpha(alpha)
+                    pin:ClearAllPoints()
+                    pin:SetPoint("CENTER", Map.canvas, "TOPLEFT", x, -y)
+                    pin:Show()
+                end
+            end
+        end
+    end
+    for i = used + 1, len(caveIcons) do caveIcons[i]:Hide() end
+end
