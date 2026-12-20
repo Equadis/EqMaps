@@ -5,7 +5,9 @@ local Map, Data = OpenMapOcto, OpenMapOctoData
 local insert, len = table.insert, table.getn
 local floor = math.floor
 
-local ART = "Interface\\AddOns\\Questie-Octo\\UI\\Icons\\"
+-- Questie's art sits under whichever copy of it is loaded (both are OptionalDeps, so it loads first)
+local QUESTIE = IsAddOnLoaded and IsAddOnLoaded("Questie-Octo-EqPatch") and "Questie-Octo-EqPatch" or "Questie-Octo"
+local ART = "Interface\\AddOns\\" .. QUESTIE .. "\\UI\\Icons\\"
 
 -- {key, label, on unless switched off, art, Questie's list}
 local quests = {

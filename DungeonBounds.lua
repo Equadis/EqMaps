@@ -7,6 +7,8 @@
 -- y = (north edge - north) / (edge - far edge) * 668.
 
 OpenMapOcto.miniBounds = {
+    GilneasCity = {3311.0156, 1920.2344, -704.1146, -1631.3021, 815},
+    RuinsofAhnQiraj = {3035.4199, 522.9200, -8233.3301, -9908.3301, 509},
     ZulFarrak = {1625.0000, 241.6700, 2052.0801, 1129.1701, 209},
     ZulGurub = {-612.5000, -2733.3300, -11225.0000, -12639.5800, 309},
 
@@ -116,6 +118,7 @@ OpenMapOcto.dungeonExits = {
     DragonmawRetreat = {124.4, 309.2},
     EmeraldSanctum = {771.4, 588.7},
     FrostmaneHollow = {430.1, 63.8},
+    GilneasCity = {777.2, 278.9},
     Gnomeregan = {772.8, 60.7},
     HateforgeQuarry = {119.7, 372.5},
     Karazhan = {741.9, 525.0},
@@ -128,6 +131,7 @@ OpenMapOcto.dungeonExits = {
     Ragefire = {614.2, 50.2},
     RazorfenDowns = {166.5, 101.0},
     RazorfenKraul = {713.6, 562.3},
+    RuinsofAhnQiraj = {610.6, 74.3},
     ScarletMonastery = {853.1, 553.7},
     ScarletMonastery2f = {108.1, 168.3},
     ScarletMonastery3f = {611.2, 641.0},

@@ -2,7 +2,7 @@
 ## Title: EqMaps
 ## Notes: Continuous world map, minimap, waypoints and rare-mob tooltips for the legacy OctoWoW client (formerly OpenMap-Octo)
 ## Version: 0.18.0
-## OptionalDeps: Questie-Octo, pfQuest, pfQuest-turtle, pfQuest-octo, EqUI, EqDB
+## OptionalDeps: Questie-Octo, Questie-Octo-EqPatch, pfQuest, pfQuest-turtle, pfQuest-octo, EqUI, EqDB
 ## SavedVariables: OpenMapOctoDB, OpenMapOctoIcons, OpenMapOctoOptions, OpenMapOctoWaypoints, OpenMapOctoMinimap
 Data.lua
 Geometry.lua

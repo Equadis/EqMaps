@@ -81,6 +81,9 @@ OpenMapOcto.bosses = {
         {"The Beast", 656, 202, "62", 6},
         {"War Master Voone", 531, 363, "59", 1},
         {"Warchief Rend Blackhand", 513, 164, "62", 6},
+        {"Spirestone Lord Magus", 420, 379, "58"},
+        {"Spirestone Battle Lord", 381, 401, "58"},
+        {"Spirestone Butcher", 563, 385, "57"},
     },
     BlackwingLair = {
         {"Broodlord Lashlayer", 383, 361, "63", 1},
@@ -230,6 +233,8 @@ OpenMapOcto.bosses = {
         {"Overlord Ramtusk", 570, 199, "32"},
         {"Roogug", 649, 281, "28"},
         {"Rotthorn", 311, 511, "32"},
+        {"Razorfen Spearhide", 567, 206, "29-30"},
+        {"Razorfen Spearhide", 563, 196, "29-30"},
     },
     RuinsofAhnQiraj = {
         {"Ayamiss the Hunter", 598, 584, "63"},
@@ -444,6 +449,8 @@ OpenMapOcto.bosses = {
         {"Ruuzlu", 442, 233, "46"},
         {"Witch Doctor Zum'rah", 441, 102, "46"},
         {"Zel'jeb the Ancient", 135, 208, "46"},
+        {"Sandarr Dunereaver", 525, 283, "45"},
+        {"Zerillis", 539, 249, "45"},
     },
     ZulGurub = {
         {"Bloodlord Mandokir", 621, 445, "63"},
@@ -484,4 +491,14 @@ OpenMapOcto.rareBosses = {
     ["Stratholme Courier"] = true,
     ["Verek"] = true,
     ["Warder Stilgiss"] = true,
+    ["Boahn"] = true,
+    ["Lord Roccor"] = true,
+    ["Miner Johnson"] = true,
+    ["Deathsworn Captain"] = true,
+    ["Spirestone Lord Magus"] = true,
+    ["Spirestone Battle Lord"] = true,
+    ["Spirestone Butcher"] = true,
+    ["Sandarr Dunereaver"] = true,
+    ["Zerillis"] = true,
+    ["Razorfen Spearhide"] = true,
 }

@@ -161,7 +161,7 @@ end
 local labelPool, placed, placedCount = {}, {}, 0
 local visible, visibleCount = {}, 0
 local maxLabels = 48
-local peakVisible, displayed, peakRenderTime, omitted = 0, 0, 0, 0
+local displayed = 0
 local Profile = debugprofilestop or function() return GetTime() * 1000 end
 
 local function Button(label, width, offset, callback)
@@ -846,7 +846,6 @@ local function Gather()
     end
     for i = visibleCount + 1, len(visible) do visible[i] = nil end
     sort(visible, Nearest)
-    omitted = 0
     for _, region in ipairs(visible) do
     end
     PlaceNames(minimap)
@@ -856,7 +855,6 @@ end
 local function Draw(budget)
     -- nothing to draw before the first view is set (the map has not been opened)
     if not view then return end
-    local started = Profile()
     paint.frame, paint.count = paint.frame + 1, 0
     Gather()
     -- a building's own window carries the pins while it is open (Interiors.lua)
@@ -882,8 +880,6 @@ local function Draw(budget)
     if Map.DrawTransports then Map.DrawTransports(WorldToScreen, view) end
     paint.left = Paint(type(budget) == "number" and budget or nil)
     displayed = paint.shownCount
-    peakVisible = max(peakVisible, displayed)
-    peakRenderTime = max(peakRenderTime, Profile() - started)
     UpdatePlayer()
 end
 Map.Redraw = Draw
@@ -1109,7 +1105,7 @@ frame:SetScript("OnHide", function()
     if Map.ResetIcons then Map.ResetIcons() end
     paint.frame, paint.count = paint.frame + 1, 0
     paint.left = Paint()
-    displayed, omitted = 0, 0
+    displayed = 0
 end)
 
 local events = CreateFrame("Frame")
@@ -1200,14 +1196,6 @@ keeper:SetScript("OnUpdate", function()
 end)
 
 SLASH_OPENMAPOCTO1, SLASH_OPENMAPOCTO2 = "/openmapocto", "/omo"
-SlashCmdList.OPENMAPOCTO = function(message)
-    if string.lower(message or "") == "stats" then
-        local pooled = 0
-        for _, pool in pairs(layers) do pooled = pooled + pool.total end
-        DEFAULT_CHAT_FRAME:AddMessage(string.format(
-            "EqMaps: %d visible tiles (%d peak), %d pooled texture objects, %d labels, %d regions using background only, %.1f ms max Lua draw",
-            displayed, peakVisible, pooled, len(labelPool), omitted, peakRenderTime))
-    else
-        Map.Toggle()
-    end
+SlashCmdList.OPENMAPOCTO = function()
+    Map.Toggle()
 end

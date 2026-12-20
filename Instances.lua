@@ -173,7 +173,8 @@ end
 -- texture path), a star for an optional rare (Map.rareBosses), a skull for a true dungeon boss.
 -- Bosses sharing one pin: the first with a portrait wins, then a skull if any is a true boss.
 local SKULL_ART = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
-local STAR_ART = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+-- the client has no single star file: the star is the first cell of the raid target sheet
+local STAR_ART = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
 function Map.BossArt(bosses)
     local portraits, rares = Map.bossPortraits, Map.rareBosses
     local allRare = bosses and bosses[1] ~= nil
@@ -202,7 +203,11 @@ function Map.PaintBossPin(pin)
         end
         edges[pin]:Show()
     else
-        pin.icon:SetTexCoord(0, 1, 0, 1)
+        if kind == "star" then
+            pin.icon:SetTexCoord(0, 0.25, 0, 0.25)
+        else
+            pin.icon:SetTexCoord(0, 1, 0, 1)
+        end
         if edges[pin] then edges[pin]:Hide() end
     end
 end

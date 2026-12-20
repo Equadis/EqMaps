@@ -294,7 +294,7 @@ end
 -- Every dungeon and raid stands on the world at its marker; clicking the marker
 -- opens its minimap picture there.
 local built
-local onGround = {ZulFarrak = true, ZulGurub = true}
+local onGround = {ZulFarrak = true, ZulGurub = true, RuinsofAhnQiraj = true, GilneasCity = true}
 local function Places()
     if built then return built end
     local places = {}

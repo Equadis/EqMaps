@@ -1,6 +1,8 @@
 -- Generated. Minimap pictures in Art/Mini that stand in for the painted maps.
 -- {x, y, width, height on the 1002x668 page, page width and height in yards}
 OpenMapOcto.mini = {
+    GilneasCity = {150.5, 43.6, 700.9, 580.9, 1391, 927},
+    RuinsofAhnQiraj = {147.1, 24.9, 850.8, 947.2, 2512, 1675},
     ZulFarrak = {-54.3, -54.3, 1109.1, 775.1, 1383, 923},
     ZulGurub = {-45.3, -45.3, 1092.6, 758.5, 2121, 1415},
     ShadowfangKeep = {15.8, -42.1, 967.8, 746.9, 381, 254},
