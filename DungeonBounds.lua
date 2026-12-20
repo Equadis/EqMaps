@@ -7,6 +7,8 @@
 -- y = (north edge - north) / (edge - far edge) * 668.
 
 OpenMapOcto.miniBounds = {
+    ZulFarrak = {1625.0000, 241.6700, 2052.0801, 1129.1701, 209},
+    ZulGurub = {-612.5000, -2733.3300, -11225.0000, -12639.5800, 309},
 
     AhnQiraj = {2515.6299, 1538.0699, -8051.7998, -8703.5000, 531},
 
@@ -98,6 +100,8 @@ OpenMapOcto.miniBounds = {
 -- (.eco-work/inst/exits2.py). Keyed by page, or by the dungeon's name where two doors share a page;
 -- false or missing: no pin. Blackrock Mountain has no trigger: its door was placed by hand from its true spot.
 OpenMapOcto.dungeonExits = {
+    ZulFarrak = {568.2, 623.7},
+    ZulGurub = {304.4, 326.7},
     AhnQiraj2f = {578.3, 472.1},
     BlackFathomDeeps = {298.8, 33.7},
     BlackMorass = {589.6, 610.7},

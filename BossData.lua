@@ -132,10 +132,10 @@ OpenMapOcto.bosses = {
         {"Viscous Fallout", 730, 167, "30"},
     },
     HateforgeQuarry = {
-        {"Corrosis", 730, 472, "52"},
-        {"Engineer Figgles", 584, 303, "54"},
-        {"Hatereaver Annihilator", 742, 134, "55"},
-        {"High Foreman Bargul Blackhammer", 557, 545, "54"},
+        {"Corrosis", 730, 472, "52", 3},
+        {"Engineer Figgles", 584, 303, "54", 1},
+        {"Hatereaver Annihilator", 742, 134, "55", 2},
+        {"High Foreman Bargul Blackhammer", 557, 545, "54", 1},
     },
     Karazhan = {
         {"Brood Queen Araxxna", 784, 200, "63"},

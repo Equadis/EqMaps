@@ -62,7 +62,7 @@ local list = {
     {"Gilneas", 0.2777, 0.3021, "Gilneas City", "43-49", Pages("GilneasCity", 1)},
     {"Dun Morogh", 0.2136, 0.3715, "Gnomeregan", "29-38", Pages("Gnomeregan", 4)},
     {"Dun Morogh", 0.6602, 0.3482, "Frostmane Hollow", "13-20", Pages("FrostmaneHollow", 1)},
-    {"Burning Steppes", 0.95, 0.53, "Hateforge Quarry", "52-60", Pages("HateforgeQuarry", 1)},
+    {"Burning Steppes", 0.972, 0.585, "Hateforge Quarry", "52-60", Pages("HateforgeQuarry", 1)},
     {"Deadwind Pass", 0.3915, 0.721, "Karazhan Crypt", "58-60", Pages("KarazhanCrypt", 1)},
     {"Deadwind Pass", 0.46, 0.70, "Karazhan", "58-60 raid", karazhan},
     -- Four wings, four doors of their own (the client's AreaTrigger.dbc: 45, 610, 612, 614 around the gate
@@ -294,6 +294,7 @@ end
 -- Every dungeon and raid stands on the world at its marker; clicking the marker
 -- opens its minimap picture there.
 local built
+local onGround = {ZulFarrak = true, ZulGurub = true}
 local function Places()
     if built then return built end
     local places = {}
@@ -327,7 +328,8 @@ local function Places()
                 local ax, ay = x, y
                 local at = midAt[place.pages[1][1]]
                 if at then ax, ay = Map.Project(area, at[1], at[2]) end
-                if not MiniPages(place, ax, ay, area.world) then
+                -- Zul'Farrak and Zul'Gurub are on the world's own minimap: their pictures are for the dungeon window only
+                if onGround[place.pages[1][1]] or not MiniPages(place, ax, ay, area.world) then
                     -- The world's own minimap shows it: only note how far it reaches.
                     place.rect = CityRect(place.pages[1][1], x, y, area.world) or place.rect
                 end
@@ -722,7 +724,7 @@ local pins = {}
 function Map.ClickPlace(place)
     if not place then return end
     if Map.dungeonViewer and Map.ClickInstance then
-        -- Zul'Farrak, Zul'Gurub and Gilneas have no picture: the world map is their map
+        -- Gilneas has no picture: the world map is its map.
         if Map.HasInstanceMap and not Map.HasInstanceMap(place) then
             if Map.GoTo and place.x then Map.GoTo(place.x, place.y, {w = 1500, h = 1000}) end
             return

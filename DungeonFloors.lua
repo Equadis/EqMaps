@@ -2,6 +2,7 @@
 -- floor of a multi-floor dungeon, lowest first (floor 1 = Art/Mini/<name>_1). Only dungeons whose bands
 -- match the pictures are listed; the rest have no floor to tell.
 OpenMapOcto.floorZ = {
+    HateforgeQuarry = {200, 125, 92},
     BlackFathomDeeps = {-47.5, -13.2},
     BlackrockDepths = {-76.7, -21.9},
     BlackwingLair = {423.7, 459.1, 485.2},

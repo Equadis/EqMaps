@@ -347,6 +347,49 @@ local function Place(tex, left, top, right, bottom, x0, y0, w, h)
     tex:Show()
 end
 
+-- Art listed in miniSharp is drawn from four quarter pictures, Art\Sharp\<name>-1..4,
+-- for twice the detail; a holder keeps one picture's four textures.
+local main = {} -- the holder for the picture in front
+
+local function Unsharp(holder)
+    if holder.quads then for q = 1, 4 do holder.quads[q]:Hide() end end
+end
+
+local function Tint(tex, holder, v, a)
+    tex:SetVertexColor(v, v, v, a)
+    if holder.quads then for q = 1, 4 do holder.quads[q]:SetVertexColor(v, v, v, a) end end
+end
+
+-- name is the file under Art\Mini, such as "BlackrockDepths_2"
+local function Lay(tex, holder, layer, name, left, top, right, bottom, x0, y0, w, h)
+    local art = name and string.gsub(name, "_%d+$", "")
+    if not (art and Map.miniSharp and Map.miniSharp[art]) then
+        Unsharp(holder)
+        Place(tex, left, top, right, bottom, x0, y0, w, h)
+        return
+    end
+    tex:Hide()
+    if not holder.quads then
+        holder.quads = {}
+        for q = 1, 4 do holder.quads[q] = frame.window:CreateTexture(nil, layer) end
+    end
+    if holder.name ~= name then
+        holder.name = name
+        for q = 1, 4 do holder.quads[q]:SetTexture(Map.root .. "Art\\Sharp\\" .. name .. "-" .. q) end
+    end
+    for q = 1, 4 do
+        local qx = x0 + ((q == 2 or q == 4) and w / 2 or 0)
+        local qy = y0 + ((q > 2) and h / 2 or 0)
+        local l, t = math.max(left, qx), math.max(top, qy)
+        local r, b = math.min(right, qx + w / 2), math.min(bottom, qy + h / 2)
+        if r > l and b > t then
+            Place(holder.quads[q], l, t, r, b, qx, qy, w / 2, h / 2)
+        else
+            holder.quads[q]:Hide()
+        end
+    end
+end
+
 local function FloorLayers(left, top, right, bottom, x0, y0, w, h, visible)
     local art, active = nil, nil
     if pages and index and not (current and current.ground) then art, active = PageFloor(pages[index][1]) end
@@ -356,7 +399,7 @@ local function FloorLayers(left, top, right, bottom, x0, y0, w, h, visible)
         count, folder = active and current.model.floors or 0, "Art\\Int\\"
     end
     if count < 2 or not visible then
-        for _, item in pairs(floorPics) do item.tex:Hide() end
+        for _, item in pairs(floorPics) do item.tex:Hide() Unsharp(item) end
         shadeArt, shade.active = nil, nil
         return
     end
@@ -373,25 +416,26 @@ local function FloorLayers(left, top, right, bottom, x0, y0, w, h, visible)
             item.art = art
             item.tex:SetTexture(Map.root .. folder .. art .. "_" .. k)
         end
-        Place(item.tex, left, top, right, bottom, x0, y0, w, h)
+        Lay(item.tex, item, "BORDER", folder == "Art\\Mini\\" and art .. "_" .. k,
+            left, top, right, bottom, x0, y0, w, h)
         item.to = (k == active) and 1 or SHADE
         if fresh or not item.now then item.now = item.to end
-        item.tex:SetVertexColor(item.now, item.now, item.now, 1)
+        Tint(item.tex, item, item.now, 1)
     end
-    for k = count + 1, len(floorPics) do floorPics[k].tex:Hide() end
+    for k = count + 1, len(floorPics) do floorPics[k].tex:Hide() Unsharp(floorPics[k]) end
     -- the floor in front fades in over its dimmed copy when the floor changes
     if fresh then
         activeFade = 1
-        picture:SetVertexColor(1, 1, 1, 1)
+        Tint(picture, main, 1, 1)
     elseif before and before ~= active then
         activeFade = 0
-        picture:SetVertexColor(1, 1, 1, 0)
+        Tint(picture, main, 1, 0)
     end
     shade.active, shadeArt = active, art
 end
 
 local function Picture()
-    if current and current.ground then picture:Hide() FloorLayers(0, 0, 0, 0, 0, 0, 1, 1, false) Tiles() return end
+    if current and current.ground then picture:Hide() Unsharp(main) FloorLayers(0, 0, 0, 0, 0, 0, 1, 1, false) Tiles() return end
     for _, tile in pairs(tiles) do tile:Hide() end
     local x0, y0 = Spot(box.x, box.y)
     local w, h = box.w * view.scale, box.h * view.scale
@@ -403,14 +447,18 @@ local function Picture()
         picture:SetWidth(right - left)
         picture:SetHeight(bottom - top)
         if current.building then
+            Unsharp(main)
             Turned(picture, left, top, right, bottom)
+            picture:Show()
         else
-            picture:SetTexCoord((left - x0) / w, (right - x0) / w, (top - y0) / h, (bottom - y0) / h)
+            local _, _, name = string.find(pages[index][1], "^Mini\\(.+)$")
+            picture:Show()
+            Lay(picture, main, "ARTWORK", name, left, top, right, bottom, x0, y0, w, h)
         end
-        picture:Show()
         FloorLayers(left, top, right, bottom, x0, y0, w, h, true)
     else
         picture:Hide()
+        Unsharp(main)
         FloorLayers(0, 0, 0, 0, 0, 0, 1, 1, false)
     end
 end
@@ -422,16 +470,26 @@ local function Shade(elapsed)
         if item.now and item.to and item.now ~= item.to then
             if item.now < item.to then item.now = math.min(item.to, item.now + step * (1 - SHADE))
             else item.now = math.max(item.to, item.now - step * (1 - SHADE)) end
-            item.tex:SetVertexColor(item.now, item.now, item.now, 1)
+            Tint(item.tex, item, item.now, 1)
         end
     end
     if activeFade < 1 then
         activeFade = math.min(1, activeFade + step)
-        picture:SetVertexColor(1, 1, 1, activeFade)
+        Tint(picture, main, 1, activeFade)
     end
 end
 Map.ShadeStep = Shade
-Map.FloorShade = function(k) local item = floorPics[k] return item and item.now, item and item.to, item and item.tex end
+Map.FloorShade = function(k)
+    local item = floorPics[k]
+    if not item then return nil end
+    local tex = item.tex
+    if item.quads then
+        for q = 4, 1, -1 do
+            if item.quads[q]:IsShown() then tex = item.quads[q] end
+        end
+    end
+    return item.now, item.to, tex
+end
 
 local function Marks()
     for _, pin in ipairs(portals) do pin:Hide() end

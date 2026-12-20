@@ -174,7 +174,7 @@ local function Cities()
     for _, row in ipairs(Map.miniCities or {}) do
         local world, base = Data.worlds[row[2]], native[row[2]]
         local x, y = Map.Project(world, (row[3] - base[1]) / base[3], (row[4] - base[2]) / base[4])
-        insert(cities, {city = true, token = "Mini\\" .. row[1], early = row[1] == "CavernsOfTime",
+        insert(cities, {city = true, token = "Mini\\" .. row[1], early = row[1] == "CavernsOfTime", over = row.over,
                         rect = {x = x, y = y, w = row[5] * world.w / base[3], h = row[6] * world.h / base[4]}})
     end
     return cities
@@ -329,7 +329,7 @@ function Map.Caves(view, level, show)
     -- Ironforge and Undercity are laid into the terrain tiles themselves (Terrain/Fix).
     if Map.Minimap and Map.Minimap() then
         for _, city in ipairs(Cities()) do
-            if city.early then Draw(city, level - 1) end
+            if city.early or city.over then Draw(city, level - 1) end
         end
     end
 end
